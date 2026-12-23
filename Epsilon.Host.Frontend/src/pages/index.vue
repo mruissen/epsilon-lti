@@ -25,7 +25,7 @@
 				<v-btn @click="router.go()"> Reload application</v-btn>
 				<v-spacer></v-spacer>
 				<v-btn
-					:href="`https://github.com/tpcly/epsilon-lti/issues/new?title=${store.errors.at(0)}`"
+					:href="`https://github.com/mruissen/epsilon-lti/issues/new?title=${store.errors.at(0)}`"
 					target="_blank">
 					Report issue
 				</v-btn>
@@ -53,19 +53,19 @@
 				v{{ runtimeConfig.public.clientVersion }}
 			</a>
 			| Epsilon © {{ new Date().getFullYear() }} |
-			<a target="_blank" href="https://github.com/tpcly/epsilon-lti">
+			<a target="_blank" href="https://github.com/mruissen/epsilon-lti">
 				GitHub
 			</a>
 			<br />
 			<a
 				target="_blank"
-				href="https://github.com/tpcly/epsilon-lti/issues/new/choose">
+				href="https://github.com/mruissen/epsilon-lti/issues/new/choose">
 				Report a bug
 			</a>
 			|
 			<a
 				target="_blank"
-				href="https://github.com/tpcly/epsilon-lti/discussions">
+				href="https://github.com/mruissen/epsilon-lti/issues/new?template=user-story.md">
 				Request a feature
 			</a>
 		</div>
@@ -90,7 +90,7 @@ const runtimeConfig = useRuntimeConfig()
 const store = useEpsilonStore()
 const tabs = ref<number>(0)
 const versionUrl =
-	"https://github.com/tpcly/epsilon-lti/releases/tag/v" +
+	"https://github.com/mruissen/epsilon-lti/releases/tag/v" +
 	runtimeConfig.public.clientVersion
 const { readCallback, validateCallback } = useLti()
 
