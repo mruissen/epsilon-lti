@@ -2,7 +2,7 @@
 	<div class="top-navigation">
 		<v-row>
 			<v-col cols="12" md="4">
-				<a href="https://github.com/tpcly/epsilon-lti" target="_blank">
+				<a href="https://github.com/mruissen/epsilon-lti" target="_blank">
 					<img
 						alt="logo"
 						class="top-navigation-logo"
