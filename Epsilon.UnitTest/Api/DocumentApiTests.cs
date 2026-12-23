@@ -61,6 +61,29 @@ public class DocumentApiTests : ApiTest
     }
 
     [Fact]
+    public async Task Word_ColorsTheMatrixByGrade()
+    {
+        Api.Canvas.Submissions["101"] = new[]
+        {
+            TestData.SubmissionEnrollment(1,
+                TestData.Submission("mastered", "2024-05-01T12:00:00Z", (TestData.AnalysisOutcome, 3)),
+                TestData.Submission("insufficient", "2024-05-02T12:00:00Z", (TestData.AnalysisOutcome, 2)),
+                TestData.Submission("ungraded", "2024-05-03T12:00:00Z", (TestData.AnalysisOutcome, null)),
+                TestData.Submission("unrelated", "2024-05-04T12:00:00Z", (TestData.DesignOutcome, 3))),
+        };
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        var response = await client.GetAsync("/api/document/download/word?userId=101&from=2024-01-01&to=2024-12-31&domains=hbo-i-2018");
+
+        using var document = await ReadWord(response, "CompetenceDocument.docx");
+        var tables = Tables(document);
+        var legend = tables[^2].Elements<TableRow>().Take(3).ToDictionary(static r => r.InnerText, static r => Colors(r).First());
+        var analysis = tables[^1].Elements<TableRow>().Single(static r => r.InnerText.StartsWith("Analyse requirements", StringComparison.Ordinal));
+        Assert.Equal(new[] { legend["Mastered"], legend["NotMastered"], legend["NotAssessed"], "FFFFFF", }, Colors(analysis));
+        Assert.Equal(4, Colors(analysis).Distinct().Count());
+    }
+
+    [Fact]
     public async Task Word_ContainsOnlyTheRequestedDomains()
     {
         using var client = Api.CreateClientFor(TestData.Alice);
@@ -178,6 +201,11 @@ public class DocumentApiTests : ApiTest
     private static IEnumerable<string> Cells(Table table)
     {
         return table.Descendants<TableCell>().Select(static c => c.InnerText);
+    }
+
+    private static IEnumerable<string?> Colors(TableRow row)
+    {
+        return row.Descendants<Shading>().Select(static s => s.Fill?.Value);
     }
 
     private static List<Dictionary<string, string>> ReadCsv(string content)

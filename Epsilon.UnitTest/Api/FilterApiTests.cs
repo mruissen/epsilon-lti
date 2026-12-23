@@ -41,6 +41,21 @@ public class FilterApiTests : ApiTest
     }
 
     [Fact]
+    public async Task ParticipatedTerms_WithoutCourseInToken_ReturnsTermsUntilNow()
+    {
+        Api.Canvas.Terms["101"] = new[]
+        {
+            TestData.TermEnrollment(1, "past", "2023-09-01T00:00:00Z", "2024-02-20T00:00:00Z"),
+            TestData.TermEnrollment(2, "future", "2999-09-01T00:00:00Z", "3000-02-20T00:00:00Z"),
+        };
+        using var client = Api.CreateClientWithToken(Api.Platform.IssueToken(TestData.Alice.Id, withCustomClaims: false));
+
+        var terms = await ReadJson(await client.GetAsync("/api/filter/participated-terms?studentId=101"));
+
+        Assert.Equal("past", Assert.Single(terms.EnumerateArray()).GetProperty("_id").GetString());
+    }
+
+    [Fact]
     public async Task ParticipatedTerms_WithoutStudentId_ReturnsBadRequest()
     {
         using var client = Api.CreateClientFor(TestData.Alice);

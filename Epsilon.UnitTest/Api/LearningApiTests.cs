@@ -110,6 +110,42 @@ public class LearningApiTests : ApiTest
     }
 
     [Fact]
+    public async Task Outcomes_WithoutEnrollments_ReturnsServerError()
+    {
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        await AssertStatus(HttpStatusCode.InternalServerError, await client.GetAsync("/api/learning/outcomes?studentId=101"));
+    }
+
+    [Fact]
+    public async Task Outcomes_WithIncompleteCanvasData_ReturnsWhatIsAvailable()
+    {
+        Api.Canvas.Submissions["101"] = new object[]
+        {
+            new { course = (object?)null, },
+            new { course = new { _id = "1", submissionsConnection = (object?)null, }, },
+            TestData.SubmissionEnrollment(2,
+                new
+                {
+                    assignment = new { name = "without rubric", htmlUrl = "https://canvas.test/assignments/1", },
+                    submissionHistoriesConnection = new { nodes = new[] { new { submittedAt = "2024-03-01T12:00:00Z", rubricAssessmentsConnection = new { nodes = Array.Empty<object>(), }, }, }, },
+                },
+                new
+                {
+                    assignment = new { name = "without outcome", htmlUrl = "https://canvas.test/assignments/2", rubric = new { criteria = new[] { new { outcome = (object?)null, }, }, }, },
+                    submissionHistoriesConnection = new { nodes = new[] { new { submittedAt = "2024-03-01T12:00:00Z", rubricAssessmentsConnection = new { nodes = Array.Empty<object>(), }, }, }, },
+                }),
+        };
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        var submissions = (await ReadJson(await client.GetAsync("/api/learning/outcomes?studentId=101"))).EnumerateArray().ToList();
+
+        Assert.Equal(new[] { "without rubric", "without outcome", }, submissions.Select(static s => s.GetProperty("assignment").GetString()));
+        Assert.All(submissions, static s => Assert.Empty(s.GetProperty("criteria").EnumerateArray()));
+        Assert.All(submissions, static s => Assert.Empty(s.GetProperty("results").EnumerateArray()));
+    }
+
+    [Fact]
     public async Task Outcomes_WithoutStudentId_ReturnsBadRequest()
     {
         using var client = Api.CreateClientFor(TestData.Alice);

@@ -36,6 +36,11 @@ public sealed class EpsilonApi : WebApplicationFactory<LearningController>
         TestData.Seed(context);
     }
 
+    public string Environment { get; init; } = "Production";
+
+    /// <summary>When set, the user in the settings that replaces the one from the LTI token.</summary>
+    public TestUser? OverrideUser { get; init; }
+
     public LtiPlatform Platform { get; } = new LtiPlatform();
 
     public FakeCanvas Canvas { get; }
@@ -60,8 +65,7 @@ public sealed class EpsilonApi : WebApplicationFactory<LearningController>
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        // In development all endpoints allow anonymous access, so test the way the API is deployed.
-        builder.UseEnvironment("Production");
+        builder.UseEnvironment(Environment);
         builder.UseSetting("Lti:TargetUri", FrontendOrigin);
         builder.UseSetting("Lti:Platforms:0:Id", LtiPlatform.Id);
         builder.UseSetting("Lti:Platforms:0:Name", "Test");
@@ -71,9 +75,9 @@ public sealed class EpsilonApi : WebApplicationFactory<LearningController>
         builder.UseSetting("Canvas:ApiUrl", "https://canvas.test/api/");
         builder.UseSetting("Canvas:AccessToken", CanvasAccessToken);
 
-        // The settings of a developer may override the current user, which would bypass the LTI token.
-        builder.UseSetting("Canvas:OverrideCourseId", string.Empty);
-        builder.UseSetting("Canvas:OverrideUserId", string.Empty);
+        // Always set these, because the settings of a developer may also override the current user.
+        builder.UseSetting("Canvas:OverrideCourseId", OverrideUser == null ? string.Empty : $"{TestData.CourseId}");
+        builder.UseSetting("Canvas:OverrideUserId", $"{OverrideUser?.Id}");
 
         builder.ConfigureLogging(static logging => logging.ClearProviders());
         builder.ConfigureTestServices(services =>

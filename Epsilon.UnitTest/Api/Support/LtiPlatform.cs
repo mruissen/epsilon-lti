@@ -40,6 +40,7 @@ public sealed class LtiPlatform : IDisposable
         string audience = ClientId,
         string platformId = Id,
         TimeSpan? expiresIn = null,
+        bool withCustomClaims = true,
         RSA? signingKey = null
     )
     {
@@ -67,6 +68,11 @@ public sealed class LtiPlatform : IDisposable
                 "http://purl.imsglobal.org/vocab/lis/v2/membership#" + role,
             },
         };
+
+        if (!withCustomClaims)
+        {
+            payload.Remove(ClaimPrefix + "custom");
+        }
 
         var content = Encode(JsonSerializer.SerializeToUtf8Bytes(header)) + "." + Encode(JsonSerializer.SerializeToUtf8Bytes(payload));
         var signature = (signingKey ?? _key).SignData(Encoding.ASCII.GetBytes(content), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
