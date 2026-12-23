@@ -51,6 +51,24 @@ public class FilterServiceTests
         Assert.Equal(expected, students);
     }
 
+    [Fact]
+    public async Task GetAccessibleStudents_FollowsTheLinkToTheNextPage()
+    {
+        // Arrange
+        var users = TestDataGenerator.GenerateRestUser().Generate(2);
+        using var first = CreatePage(users[0], "<https://canvas.test/1>; rel=\"current\",<https://canvas.test/2>; rel=\"next\"");
+        using var second = CreatePage(users[1], "<https://canvas.test/2>; rel=\"current\"");
+        _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(new CanvasUserSession(1, 0, true));
+        _mockCanvasRest.Setup(static m => m.Request(HttpMethod.Get, It.Is<string>(static path => path.Contains("/courses/1/enrollments")), null)).ReturnsAsync(first);
+        _mockCanvasRest.Setup(static m => m.Request(HttpMethod.Get, "https://canvas.test/2", null)).ReturnsAsync(second);
+
+        // Act
+        var students = await _filterService.GetAccessibleStudents();
+
+        // Assert
+        Assert.Equal(users.OrderBy(static u => u.Name), students);
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -85,6 +103,14 @@ public class FilterServiceTests
 
         // Assert
         Assert.Empty(terms);
+    }
+
+    private static HttpResponseMessage CreatePage(Tpcly.Canvas.Abstractions.Rest.User user, string link)
+    {
+        var response = new HttpResponseMessage { Content = JsonContent.Create(new[] { new Enrollment(1, user, "StudentEnrollment"), }), };
+        response.Headers.TryAddWithoutValidation("link", link);
+
+        return response;
     }
 
     private Course SetupCurrentCourse(bool isTeacher)

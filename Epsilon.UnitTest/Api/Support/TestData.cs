@@ -24,6 +24,14 @@ public static class TestData
 
     public static void Seed(ApplicationDbContext context)
     {
+        var (domains, outcomes) = CreateLearningDomains();
+        context.LearningDomains.AddRange(domains);
+        context.LearningDomainOutcomes.AddRange(outcomes);
+        context.SaveChanges();
+    }
+
+    public static (LearningDomain[] Domains, LearningDomainOutcome[] Outcomes) CreateLearningDomains()
+    {
         var analysis = Type("analysis", "Analysis & Advice", "A", 1);
         var design = Type("design", "Design", "D", 2);
         var software = Type("software", "Software", "S", 1);
@@ -45,13 +53,14 @@ public static class TestData
             ValuesSet = Set(levelOne, levelTwo),
         };
 
-        context.LearningDomains.AddRange(twoAxis, oneAxis);
-        context.LearningDomainOutcomes.AddRange(
+        var outcomes = new[]
+        {
             Outcome(AnalysisOutcome, "Analyse requirements", twoAxis, analysis, software, levelTwo),
             Outcome(DesignOutcome, "Design architecture", twoAxis, design, software, levelOne),
-            Outcome(SkillOutcome, "Lead yourself", oneAxis, skill, null, levelTwo)
-        );
-        context.SaveChanges();
+            Outcome(SkillOutcome, "Lead yourself", oneAxis, skill, null, levelTwo),
+        };
+
+        return (new[] { twoAxis, oneAxis, }, outcomes);
     }
 
     /// <summary>Course enrollment as returned by the Canvas REST API.</summary>

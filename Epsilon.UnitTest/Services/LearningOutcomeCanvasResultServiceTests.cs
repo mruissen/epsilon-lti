@@ -21,6 +21,18 @@ public class LearningOutcomeCanvasResultServiceTests
     }
 
     [Fact]
+    public async Task SearchUsers_ReturnsTheUsersOfTheAccount()
+    {
+        //Arrange
+        var users = TestDataGenerator.GenerateRestUser().Generate(2);
+        _mockCanvasRest.Setup(static m => m.Accounts.GetUsers(1, "query")).ReturnsAsync(users);
+        //Act
+        var result = await _learningOutcomeCanvasResultService.SearchUsers(1, "query");
+        //Assert
+        Assert.Same(users, result);
+    }
+
+    [Fact]
     public async Task GetSubmissions_ReturnsSubmissionsWithResultForEveryCriterion()
     {
         //Arrange
