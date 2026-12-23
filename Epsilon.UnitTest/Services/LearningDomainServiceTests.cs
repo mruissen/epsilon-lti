@@ -1,4 +1,5 @@
-﻿using Epsilon.Abstractions;
+﻿using System.Linq.Expressions;
+using Epsilon.Abstractions;
 using Epsilon.Services;
 using Moq;
 using Tpcly.Persistence.Abstractions;
@@ -49,6 +50,21 @@ public class LearningDomainServiceTests
         Assert.NotNull(_learningDomain.RowsSet);
     }
 
+
+    [Fact]
+    public async Task GetDomainFromResults_ReturnsDefaultDomain()
+    {
+        // Arrange
+        var domains = new[] { _learningDomain, new LearningDomain { Id = "hbo-i-2018", }, };
+        _learningDomainRepositoryMock.Setup(static repo => repo.SingleOrDefaultAsync(It.IsAny<Expression<Func<LearningDomain, bool>>>(), It.IsAny<string[]>()))
+                                     .ReturnsAsync((Expression<Func<LearningDomain, bool>> filter, string[] _) => domains.SingleOrDefault(filter.Compile()));
+
+        // Act
+        var result = await _learningDomainService.GetDomainFromResults(Array.Empty<LearningDomainSubmission>());
+
+        // Assert
+        Assert.Equal("hbo-i-2018", result?.Id);
+    }
 
     [Fact]
     public async Task GetDomain_ReturnsExpectedDomainWithColumnTypes()

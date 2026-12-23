@@ -11,6 +11,8 @@
     <ItemGroup>
         <PackageReference Include="AutoBogus" Version="2.13.1" />
         <PackageReference Include="Bogus" Version="35.6.4" />
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" Version="8.0.11" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="8.0.11" />
         <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1"/>
         <PackageReference Include="Moq" Version="4.20.72" />
         <PackageReference Include="xunit" Version="2.9.3"/>
@@ -27,6 +29,7 @@
     <ItemGroup>
       <ProjectReference Include="..\Epsilon.Abstractions\Epsilon.Abstractions.csproj" />
       <ProjectReference Include="..\Epsilon\Epsilon.csproj" />
+      <ProjectReference Include="..\Epsilon.Host.WebApi\Epsilon.Host.WebApi.csproj" />
     </ItemGroup>
 
 </Project>

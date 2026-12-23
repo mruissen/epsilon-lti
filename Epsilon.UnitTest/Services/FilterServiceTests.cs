@@ -1,92 +1,123 @@
-﻿// using System.Globalization;
-// using Bogus;
-// using Epsilon.Abstractions;
-// using Epsilon.Abstractions.Services;
-// using Epsilon.Services;
-// using Moq;
-// using Tpcly.Canvas.Abstractions.GraphQl;
-//
-// namespace Epsilon.UnitTest.Services;
-//
-// public class FilterServiceTests
-// {
-//     private readonly IFilterService _filterService;
-//     private readonly Mock<ICanvasUserSessionAccessor> _mockSessionAccessor;
-//     private readonly Mock<ICanvasGraphQlApi> _mockCanvasGraphQl;
-//     private static readonly Faker s_faker = new Faker();
-//
-//
-//     public FilterServiceTests()
-//     {
-//         _mockSessionAccessor = new Mock<ICanvasUserSessionAccessor>();
-//         _mockCanvasGraphQl = new Mock<ICanvasGraphQlApi>();
-//         _filterService = new FilterService(_mockSessionAccessor.Object, _mockCanvasGraphQl.Object);
-//     }
-//
-//     [Theory]
-//     [InlineData(true)]
-//     [InlineData(false)]
-//     public async Task GetAccessibleStudents_ReturnsValidStudentsListOfCurrentCourse(bool isTeacher = true)
-//     {
-//         //Arrange
-//         var fakedResult = TestDataGeneratorCanvasResponse.GenerateUsersEnrollmentsCourse().Generate();
-//         var session = new CanvasUserSession(s_faker.Random.Int(0, 1000), s_faker.Random.Int(0, 20), isTeacher);
-//         _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(session);
-//         _mockCanvasGraphQl.Setup(static m => m.Query(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>()))
-//                           .ReturnsAsync(fakedResult);
-//         //Act
-//         var students = (await _filterService.GetAccessibleStudents())?.ToList();
-//         //Assert
-//         //Validate that there are only unique students in the list. 
-//         Assert.True(students?.DistinctBy(static s => s.LegacyId).Count() == students?.Count());
-//         //Validate that only students will be returned
-//         Assert.False(fakedResult.Course?.Enrollments?.Nodes.Where(static e => e.Type != "StudentEnrollment")
-//                                 .DistinctBy(static e => e.User!.LegacyId).Any(e => students?.Contains(e.User!) ?? false));
-//         //Validate that the student list is in alphabetical order
-//         Assert.True(students?.OrderBy(static u => u.Name).SequenceEqual(students));
-//     }
-//     
-//     
-//     
-//     
-//     [Theory]
-//     [InlineData(true)]
-//     [InlineData(false)]
-//     public async Task GetParticipatedTerms_ReturnsValidStudentsParticipatedTerms(bool isTeacher = true)
-//     {
-//         //Arrange
-//         var currentCourse = new Course(s_faker.Random.Int(0, 1000).ToString(CultureInfo.CurrentCulture), s_faker.Random.String(), TestDataGeneratorCanvasResponse.GenerateEnrollmentTerms().Generate(), null, null);
-//         var fakedResult = TestDataGeneratorCanvasResponse.GenerateUsersParticipatedTerms(currentCourse).Generate();
-//         var session = new CanvasUserSession(int.Parse(currentCourse.Id!, CultureInfo.CurrentCulture), s_faker.Random.Int(0, 20), isTeacher);
-//         var student = TestDataGenerator.GenerateUser().Generate();
-//         _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(session);
-//         _mockCanvasGraphQl.Setup(static m => m.Query(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>()))
-//                           .ReturnsAsync(fakedResult);
-//         //Act
-//         var terms = (await _filterService.GetParticipatedTerms(student.LegacyId!)).ToList();
-//         //Assert
-//         //Validate that there are only unique terms in the list. 
-//         Assert.True(terms?.DistinctBy(static s => s.Id).Count() == terms?.Count());
-//     }
-//     
-//     
-//     [Theory]
-//     [InlineData(true)]
-//     [InlineData(false)]
-//     public async Task GetParticipatedTerms_ReturnsNoTerms(bool isTeacher = true)
-//     {
-//         //Arrange
-//         var currentCourse = new Course(s_faker.Random.Int(0, 1000).ToString(CultureInfo.CurrentCulture), s_faker.Random.String(), TestDataGeneratorCanvasResponse.GenerateEnrollmentTerms().Generate(), null, null);
-//         var fakedResult = new GraphQlSchema(null, null, new LegacyNode(null));
-//         var session = new CanvasUserSession(int.Parse(currentCourse.Id!, CultureInfo.CurrentCulture), s_faker.Random.Int(0, 20), isTeacher);
-//         var student = TestDataGenerator.GenerateUser().Generate();
-//         _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(session);
-//         _mockCanvasGraphQl.Setup(static m => m.Query(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>()))
-//                           .ReturnsAsync(fakedResult);
-//         //Act
-//         var terms = (await _filterService.GetParticipatedTerms(student.LegacyId!)).ToList();
-//         //Assert
-//         //Validate that an empty list is returned
-//         Assert.False(terms.Any());
-//     }
-// }
+﻿using System.Globalization;
+using System.Net.Http.Json;
+using Bogus;
+using Epsilon.Abstractions;
+using Epsilon.Abstractions.Services;
+using Epsilon.Services;
+using Moq;
+using Tpcly.Canvas.Abstractions.GraphQl;
+using Enrollment = Epsilon.Abstractions.Enrollment;
+
+namespace Epsilon.UnitTest.Services;
+
+public class FilterServiceTests
+{
+    private readonly IFilterService _filterService;
+    private readonly Mock<ICanvasUserSessionAccessor> _mockSessionAccessor = new Mock<ICanvasUserSessionAccessor>();
+    private readonly Mock<ICanvasGraphQlApi> _mockCanvasGraphQl = new Mock<ICanvasGraphQlApi>();
+    private readonly Mock<IEpsilonCanvasHttpClient> _mockCanvasRest = new Mock<IEpsilonCanvasHttpClient>();
+    private static readonly Faker s_faker = new Faker();
+
+    public FilterServiceTests()
+    {
+        _filterService = new FilterService(_mockSessionAccessor.Object, _mockCanvasGraphQl.Object, _mockCanvasRest.Object);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetAccessibleStudents_ReturnsValidStudentsListOfCurrentCourse(bool isTeacher)
+    {
+        // Arrange
+        var users = TestDataGenerator.GenerateRestUser().Generate(10);
+        var teacher = TestDataGenerator.GenerateRestUser().Generate();
+        var enrollments = users.Concat(users.Take(3))
+                               .Select(static user => new Enrollment(s_faker.Random.Int(1), user, "StudentEnrollment"))
+                               .Append(new Enrollment(s_faker.Random.Int(1), teacher, "TeacherEnrollment"));
+        var currentUser = isTeacher
+            ? teacher
+            : users[0];
+        using var response = new HttpResponseMessage { Content = JsonContent.Create(s_faker.Random.Shuffle(enrollments)), };
+        _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(new CanvasUserSession(1, currentUser.Id, isTeacher));
+        _mockCanvasRest.Setup(static m => m.Request(HttpMethod.Get, It.IsAny<string>(), null)).ReturnsAsync(response);
+
+        // Act
+        var students = await _filterService.GetAccessibleStudents();
+
+        // Assert: a teacher gets every student once and by name, a student only gets themselves.
+        var expected = isTeacher
+            ? users.OrderBy(static u => u.Name).ToList()
+            : new[] { currentUser, }.ToList();
+        Assert.Equal(expected, students);
+    }
+
+    [Fact]
+    public async Task GetAccessibleStudents_FollowsTheLinkToTheNextPage()
+    {
+        // Arrange
+        var users = TestDataGenerator.GenerateRestUser().Generate(2);
+        using var first = CreatePage(users[0], "<https://canvas.test/1>; rel=\"current\",<https://canvas.test/2>; rel=\"next\"");
+        using var second = CreatePage(users[1], "<https://canvas.test/2>; rel=\"current\"");
+        _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(new CanvasUserSession(1, 0, true));
+        _mockCanvasRest.Setup(static m => m.Request(HttpMethod.Get, It.Is<string>(static path => path.Contains("/courses/1/enrollments")), null)).ReturnsAsync(first);
+        _mockCanvasRest.Setup(static m => m.Request(HttpMethod.Get, "https://canvas.test/2", null)).ReturnsAsync(second);
+
+        // Act
+        var students = await _filterService.GetAccessibleStudents();
+
+        // Assert
+        Assert.Equal(users.OrderBy(static u => u.Name), students);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetParticipatedTerms_ReturnsValidStudentsParticipatedTerms(bool isTeacher)
+    {
+        // Arrange
+        var currentCourse = SetupCurrentCourse(isTeacher);
+        _mockCanvasGraphQl.Setup(static m => m.Query(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>()))
+                          .ReturnsAsync(TestDataGeneratorCanvasResponse.GenerateUsersParticipatedTerms(currentCourse).Generate());
+
+        // Act
+        var terms = (await _filterService.GetParticipatedTerms("101")).ToList();
+
+        // Assert: the term of the current course is the newest one, and terms are unique.
+        Assert.Equal(currentCourse.Term!.Id, terms[0].Id);
+        Assert.Equal(terms.Count, terms.DistinctBy(static t => t.Id).Count());
+        Assert.Equal(terms.OrderByDescending(static t => t.StartAt), terms);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task GetParticipatedTerms_ReturnsNoTerms(bool isTeacher)
+    {
+        // Arrange
+        SetupCurrentCourse(isTeacher);
+        _mockCanvasGraphQl.Setup(static m => m.Query(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>()))
+                          .ReturnsAsync(new GraphQlSchema(null, null, new LegacyNode(null)));
+
+        // Act
+        var terms = await _filterService.GetParticipatedTerms("101");
+
+        // Assert
+        Assert.Empty(terms);
+    }
+
+    private static HttpResponseMessage CreatePage(Tpcly.Canvas.Abstractions.Rest.User user, string link)
+    {
+        var response = new HttpResponseMessage { Content = JsonContent.Create(new[] { new Enrollment(1, user, "StudentEnrollment"), }), };
+        response.Headers.TryAddWithoutValidation("link", link);
+
+        return response;
+    }
+
+    private Course SetupCurrentCourse(bool isTeacher)
+    {
+        var courseId = s_faker.Random.Int(1, 1000);
+        _mockSessionAccessor.Setup(static m => m.GetSessionAsync()).ReturnsAsync(new CanvasUserSession(courseId, s_faker.Random.Int(1, 20), isTeacher));
+
+        return new Course(courseId.ToString(CultureInfo.InvariantCulture), "Current", TestDataGeneratorCanvasResponse.GenerateEnrollmentTerms().Generate(), null, null);
+    }
+}

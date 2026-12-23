@@ -1,7 +1,6 @@
-﻿using System.Globalization;
-using Bogus;
+﻿using Bogus;
 using Epsilon.Abstractions;
-using Tpcly.Canvas.Abstractions.GraphQl;
+using Tpcly.Canvas.Abstractions.Rest;
 
 namespace Epsilon.UnitTest;
 
@@ -63,10 +62,11 @@ public static class TestDataGenerator
     }
 
 
-    public static Faker<User> GenerateUser()
+    public static Faker<User> GenerateRestUser()
     {
+        // Ids are unique, because tests compare users by their id.
         return new Faker<User>()
-            .CustomInstantiator(static f => new User(f.Random.Int(0).ToString(CultureInfo.CurrentCulture), f.Name.FullName(), new Uri(f.Image.PicsumUrl())));
+            .CustomInstantiator(static f => new User(f.Name.FullName(), f.IndexGlobal + 1, f.Internet.Email()));
     }
 
     public static Faker<LearningDomainSubmission> GenerateRandomLearningDomainSubmission(List<LearningDomainOutcome> outcomes)
