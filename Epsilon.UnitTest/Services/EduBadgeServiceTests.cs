@@ -69,7 +69,7 @@ public class EduBadgeServiceTests
         };
 
         // Act
-        var lines = (await _service.WriteDocument(data)).Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries);
+        var lines = (await _service.WriteDocument(data)).Split(new[] { '\r', '\n', }, StringSplitOptions.RemoveEmptyEntries);
 
         // Assert: two of the three grades are sufficient, and two of the three submissions have a url.
         Assert.Equal(2, lines.Length);
