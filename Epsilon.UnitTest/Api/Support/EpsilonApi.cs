@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using Epsilon.Host.WebApi.Controllers;
 using Epsilon.Host.WebApi.Data;
+using Epsilon.Host.WebApi.TokenCheck;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
@@ -84,6 +85,9 @@ public sealed class EpsilonApi : WebApplicationFactory<LearningController>
         {
             services.AddTransient<IStartupFilter, ServerErrorStartupFilter>();
             services.ConfigureHttpClientDefaults(http => http.ConfigurePrimaryHttpMessageHandler(() => Canvas));
+
+            // The daily check of the token calls Canvas at startup, which would mix with the calls of a test.
+            services.Remove(services.Single(static s => s.ImplementationType == typeof(TokenCheckService)));
 
             services.RemoveAll<DbContextOptions<ApplicationDbContext>>();
             services.AddDbContext<ApplicationDbContext>(options => options.UseSqlite(_connection));
