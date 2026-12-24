@@ -32,7 +32,7 @@ export default [
 			"@typescript-eslint/explicit-module-boundary-types": "error",
 			"vue/no-mutating-props": "warn",
 			indent: ["error", "tab"],
-			"vue/component-tags-order": [
+			"vue/block-order": [
 				"error",
 				{
 					order: ["template", "script", "style"],

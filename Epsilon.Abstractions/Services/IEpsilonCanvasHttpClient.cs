@@ -3,5 +3,5 @@
 public interface IEpsilonCanvasHttpClient
 {
 
-    public Task<HttpResponseMessage> Request(HttpMethod method, string path, HttpContent? body = null);
+    Task<HttpResponseMessage> Request(HttpMethod method, string path, HttpContent? body = null);
 }

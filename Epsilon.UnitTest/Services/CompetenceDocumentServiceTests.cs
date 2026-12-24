@@ -4,7 +4,6 @@ using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
 using Epsilon.Services;
 using Moq;
-using Xunit.Abstractions;
 
 namespace Epsilon.UnitTest.Services;
 

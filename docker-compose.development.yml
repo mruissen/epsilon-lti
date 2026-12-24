@@ -1,7 +1,7 @@
 ﻿version: "3.3"
 services:
   traefik:
-    image: "traefik:v2.10"
+    image: "traefik:v3.8"
     container_name: "Epsilon-Traefik"
     command:
       - "--log.level=DEBUG"
@@ -49,7 +49,10 @@ services:
       - .env.development
   db:
     container_name: Epsilon-DB
-    image: mariadb:10
+    image: mariadb:12.3
+    environment:
+      # Upgrades the system tables of a database made by an older MariaDB version.
+      - MARIADB_AUTO_UPGRADE=1
     env_file:
       - .env.development
     ports:

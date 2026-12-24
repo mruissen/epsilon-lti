@@ -9,7 +9,6 @@
 <script lang="ts" setup></script>
 <style lang="scss">
 $body-font-family: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
-@use "assets/styles/resets";
 @use "assets/styles/main";
 @use "assets/styles/variables/color" as vars;
 

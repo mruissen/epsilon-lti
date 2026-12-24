@@ -20,14 +20,14 @@ jobs:
       GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - name: Release type
         id: release_type
         run: |
           echo "IS_PRERELEASE=$(gh pr view ${{ github.head_ref }}  --json="labels" -q='any(.labels[]; .name == "beta")')" >> $GITHUB_ENV
-      - uses: release-drafter/release-drafter@v6.0.0
+      - uses: release-drafter/release-drafter@v8.0.0
         with:
           prerelease-identifier: 'beta'
           prerelease: ${{ env.IS_PRERELEASE == 'true' }}

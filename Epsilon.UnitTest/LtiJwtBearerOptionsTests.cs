@@ -33,7 +33,10 @@ public class LtiJwtBearerOptionsTests
 
     private void AssertConfigured(JwtBearerOptions options)
     {
+        Assert.True(options.UseSecurityTokenValidators);
+#pragma warning disable CS0618
         Assert.Same(_validator, Assert.Single(options.SecurityTokenValidators));
+#pragma warning restore CS0618
         Assert.True(options.SaveToken);
         Assert.True(options.IncludeErrorDetails);
     }

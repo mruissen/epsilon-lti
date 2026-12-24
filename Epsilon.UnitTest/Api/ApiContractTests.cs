@@ -33,7 +33,7 @@ public class ApiContractTests : ApiTest
         // Fails when an endpoint is added, renamed or removed. Update the list above and add tests for the endpoint.
         var described = document.GetProperty("paths").EnumerateObject()
                                 .SelectMany(static path => path.Value.EnumerateObject().Select(method => $"{method.Name.ToUpperInvariant()} {path.Name}"));
-        var tested = Endpoints.Select(static e => $"{e[0]} {e[1]}");
+        var tested = Endpoints.Select(static e => $"{e.Data.Item1} {e.Data.Item2}");
         Assert.Equal(tested.Order(StringComparer.Ordinal), described.Order(StringComparer.Ordinal));
     }
 

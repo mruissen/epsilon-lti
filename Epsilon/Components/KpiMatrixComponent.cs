@@ -21,7 +21,7 @@ public class KpiMatrixComponent : AbstractCompetenceComponent
 
     public override async Task<Body?> AddToWordDocument(MainDocumentPart mainDocumentPart)
     {
-        var body = mainDocumentPart.Document.Body ?? throw new InvalidOperationException("The main document part does not contain a body.");
+        var body = mainDocumentPart.Document?.Body ?? throw new InvalidOperationException("The main document part does not contain a body.");
 
         body.AppendChild(CreateLegend());
         body.AppendChild(CreateWhiteSpace());
@@ -109,7 +109,7 @@ public class KpiMatrixComponent : AbstractCompetenceComponent
     private static OpenXmlElement CreateLegend()
     {
         var legend = CreateTable();
-        foreach (OutcomeGradeStatus gradeStatus in Enum.GetValues(typeof(OutcomeGradeStatus)))
+        foreach (var gradeStatus in Enum.GetValues<OutcomeGradeStatus>())
         {
             var legendRow = new TableRow();
             legendRow.AppendChild(CreateTableCell("300", new Shading(){Val = ShadingPatternValues.Clear,Fill = GetColor(gradeStatus), },CreateText("")));

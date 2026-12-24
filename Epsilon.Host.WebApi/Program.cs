@@ -8,7 +8,7 @@ using Epsilon.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Tpcly.Canvas.Abstractions.GraphQl;
 using Tpcly.Canvas.Abstractions.Rest;
 using Tpcly.Canvas.GraphQl;

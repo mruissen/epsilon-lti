@@ -23,23 +23,23 @@ jobs:
       frontend: ${{ steps.frontend.outputs.result }}
       code-analysis: ${{ steps.analysis.outputs.result }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Load docker configuration
         id: docker
-        uses: mikefarah/yq@v4.49.2
+        uses: mikefarah/yq@v4.55.1
         with:
           cmd: yq '.docker' .github/CICD-Config.yml -o=json
       - run: echo "Docker configuration ${{ steps.docker.outputs.result }}"
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Load Code analysis configuration
         id: analysis
-        uses: mikefarah/yq@v4.49.2
+        uses: mikefarah/yq@v4.55.1
         with:
           cmd: yq '.code-analysis-languages' .github/CICD-Config.yml -o=json
       - run: echo "Code analysis configuration ${{ steps.analysis.outputs.result }}"
       - name: Load frontend configuration
         id: frontend
-        uses: mikefarah/yq@v4.49.2
+        uses: mikefarah/yq@v4.55.1
         with:
           cmd: yq '.frontend-location' .github/CICD-Config.yml
       - run: echo "Frontend configuration ${{ steps.frontend.outputs.result }}"
@@ -54,8 +54,8 @@ jobs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
         id: filter
         with:
           base: ${{ github.ref_name }}
@@ -72,10 +72,10 @@ jobs:
     needs: [ changes, config ]
     if: ${{ needs.changes.outputs.backend == 'true' }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v4.3.0
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Restore dependencies
         run: dotnet restore
       - name: Build
@@ -90,13 +90,13 @@ jobs:
       run:
         working-directory: '${{ needs.config.outputs.frontend }}'
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-            version: 10
-      - uses: actions/setup-node@v4
+            version: 12
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
           cache: 'pnpm'
           cache-dependency-path: '${{ needs.config.outputs.frontend}}/pnpm-lock.yaml'
       - name: Install modules
@@ -113,13 +113,13 @@ jobs:
       run:
         working-directory: '${{ needs.config.outputs.frontend }}'
     steps:
-      - uses: actions/checkout@v6
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
         with:
-            version: 10
-      - uses: actions/setup-node@v4
+            version: 12
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 26
           cache: 'pnpm'
           cache-dependency-path: '${{ needs.config.outputs.frontend}}/pnpm-lock.yaml'
       - name: Install modules
@@ -137,10 +137,10 @@ jobs:
     needs: [ build-backend ]
     if: ${{ needs.changes.outputs.backend == 'true' }}
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-dotnet@v4.3.0
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       - name: Restore dependencies
         run: dotnet restore
       - name: Build
@@ -160,7 +160,7 @@ jobs:
           output: both
           thresholds: '90 90'
       - name: Add Coverage PR Comment
-        uses: marocchino/sticky-pull-request-comment@v2
+        uses: marocchino/sticky-pull-request-comment@v4
         if: github.event_name == 'pull_request'
         with:
           recreate: true
@@ -175,9 +175,9 @@ jobs:
       matrix:
         include: ${{fromJson(needs.config.outputs.docker)}}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - name: Build and push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ matrix.context }}
           push: false
@@ -200,7 +200,7 @@ jobs:
         language: ${{fromJson(needs.config.outputs.code-analysis)}}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7
       - name: Initialize CodeQL
         uses: github/codeql-action/init@v4
         if: ${{ matrix.language != null }}
@@ -221,4 +221,4 @@ jobs:
     needs: [ build-frontend, build-backend, lint-frontend, unit-testing, build-docker, code-analysis ]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v6
+        uses: actions/checkout@v7

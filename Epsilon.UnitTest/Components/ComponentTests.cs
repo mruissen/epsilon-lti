@@ -201,7 +201,7 @@ public sealed class ComponentTests : IDisposable
     {
         var body = await component.AddToWordDocument(_document.MainDocumentPart!);
 
-        Assert.Same(_document.MainDocumentPart!.Document.Body, body);
+        Assert.Same(_document.MainDocumentPart!.Document!.Body, body);
         return body!;
     }
 

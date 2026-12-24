@@ -5,5 +5,5 @@ namespace Epsilon.Abstractions.Components;
 
 public interface IWordCompetenceComponent
 {
-    public Task<Body?> AddToWordDocument(MainDocumentPart mainDocumentPart);
+    Task<Body?> AddToWordDocument(MainDocumentPart mainDocumentPart);
 }

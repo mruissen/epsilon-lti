@@ -2,11 +2,11 @@ namespace Epsilon.Abstractions.Services;
 
 public interface ILearningDomainService
 {
-    public Task<LearningDomain?> GetDomain(string name);
+    Task<LearningDomain?> GetDomain(string name);
 
-    public Task<IEnumerable<LearningDomainOutcome?>> GetOutcomes();
+    Task<IEnumerable<LearningDomainOutcome?>> GetOutcomes();
 
-    public Task<LearningDomain?> GetDomainFromResults(IEnumerable<LearningDomainSubmission> submissions);
+    Task<LearningDomain?> GetDomainFromResults(IEnumerable<LearningDomainSubmission> submissions);
 
-    public IEnumerable<LearningDomain?> GetDomainsFromTenant();
+    IEnumerable<LearningDomain?> GetDomainsFromTenant();
 }

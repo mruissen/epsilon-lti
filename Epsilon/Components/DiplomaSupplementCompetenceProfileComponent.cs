@@ -22,7 +22,7 @@ public class DiplomaSupplementCompetenceProfileComponent : AbstractCompetenceCom
 
     public override async Task<Body?> AddToWordDocument(MainDocumentPart mainDocumentPart)
     {
-        var body = mainDocumentPart.Document.Body ?? throw new InvalidOperationException("The main document part does not contain a body.");
+        var body = mainDocumentPart.Document?.Body ?? throw new InvalidOperationException("The main document part does not contain a body.");
 
 
         var outcomes = Submissions.SelectMany(o => o.Results.Select(static r => r.Outcome).Where(a => Outcomes.Where(o => o!.Id == a.Id).Any())).ToList();

@@ -2,7 +2,6 @@
 using System.Globalization;
 using System.Text;
 using CsvHelper;
-using CsvHelper.Configuration;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
 
@@ -98,13 +97,16 @@ public class EduBadgeService : IEduBadgeService
              });
         }
 
-        var config = new CsvConfiguration(CultureInfo.InvariantCulture)
+        var options = new CsvWriterOptions
         {
-            Delimiter = ";",
+            Separator = ';',
+            NewLine = Environment.NewLine,
+            Quoting = CsvQuoting.WhenNeededOrWhitespace,
         };
         await using var writer = new StringWriter();
-        await using var csv = new CsvWriter(writer, config);
+        await using var csv = CsvWriter.Create(writer, options);
         await csv.WriteRecordsAsync(collection);
+        await csv.FlushAsync();
         return writer.ToString();
     }
     
