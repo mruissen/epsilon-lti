@@ -78,6 +78,17 @@ public class FilterApiTests : ApiTest
     }
 
     [Fact]
+    public async Task AccessibleStudents_QueriesTheConfiguredCanvasAddress()
+    {
+        using var client = Api.CreateClientFor(TestData.Teacher);
+
+        await AssertStatus(HttpStatusCode.OK, await client.GetAsync("/api/filter/accessible-students"));
+
+        var request = Assert.Single(Api.Canvas.Requests);
+        Assert.Equal($"https://canvas.test/api/v1/courses/{TestData.CourseId}/enrollments?per_page=100", request.Uri.AbsoluteUri);
+    }
+
+    [Fact]
     public async Task AccessibleStudents_ForStudent_ReturnsOnlyThemselves()
     {
         using var client = Api.CreateClientFor(TestData.Alice);

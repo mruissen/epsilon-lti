@@ -84,7 +84,7 @@ public class FilterService : IFilterService
     {
         var canvasUser = await _sessionAccessor.GetSessionAsync();
 
-        var response = _canvasRestApi.Request(HttpMethod.Get, $"https://fhict.instructure.com/api/v1/courses/{canvasUser!.CourseId}/enrollments?per_page=100");
+        var response = _canvasRestApi.Request(HttpMethod.Get, $"v1/courses/{canvasUser!.CourseId}/enrollments?per_page=100");
         var responseContent = await response.Result.Content.ReadFromJsonAsync<IEnumerable<Enrollment>>();
         if (response.Result.Headers.Contains("link"))
         {
