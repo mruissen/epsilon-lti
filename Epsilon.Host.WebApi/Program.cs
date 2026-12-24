@@ -3,7 +3,9 @@ using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
 using Epsilon.Host.WebApi;
 using Epsilon.Host.WebApi.Data;
+using Epsilon.Host.WebApi.ErrorReporting;
 using Epsilon.Host.WebApi.Options;
+using Epsilon.Host.WebApi.TokenCheck;
 using Epsilon.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
@@ -56,6 +58,20 @@ builder.Services.AddHttpClient<ICanvasGraphQlApi, CanvasGraphQlApi>(canvasHttpCl
 builder.Services.AddHttpClient<IPageEndpoint, PageEndpoint>(canvasHttpClient);
 builder.Services.AddHttpClient<IFileEndpoint, FileEndpoint>(canvasHttpClient);
 builder.Services.AddHttpClient<IAccountEndpoint, AccountEndpoint>(canvasHttpClient);
+
+// Add the daily check of the Canvas token
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHttpClient<CanvasTokenClient>(canvasHttpClient);
+builder.Services.AddHostedService<TokenCheckService>();
+
+// Report everything that is logged as an error
+builder.Services.Configure<ErrorReportingOptions>(config.GetSection("ErrorReporting"));
+builder.Services.AddSingleton<ErrorReportQueue>();
+builder.Services.AddSingleton<ILoggerProvider, ErrorReportLoggerProvider>();
+builder.Services.AddHostedService<ErrorReportService>();
+
+// The address of the webhook is a secret, so keep it out of the logs.
+builder.Services.AddHttpClient<ErrorReportClient>().RemoveAllLoggers();
 
 // Add persistence services
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
