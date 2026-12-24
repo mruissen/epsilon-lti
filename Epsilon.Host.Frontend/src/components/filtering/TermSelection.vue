@@ -10,7 +10,7 @@
 		no-data-text>
 		<template #selection="{ item }">
 			<span v-if="store.selectedTermRange.customSelection"> Custom </span>
-			<span v-else>{{ item.title }}</span>
+			<span v-else>{{ item.name }}</span>
 		</template>
 		<template #prepend-item>
 			<v-menu :close-on-content-click="false">

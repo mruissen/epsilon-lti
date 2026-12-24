@@ -7,6 +7,7 @@ const certificate = process.env.NUXT_SSL_CRT_PATH
 export default defineNuxtConfig({
 	srcDir: "src",
 	devtools: { enabled: true },
+	css: ["~/assets/styles/resets.scss"],
 
 	typescript: {
 		strict: true,

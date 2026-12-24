@@ -1,8 +1,6 @@
-using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
 using CsvHelper;
-using CsvHelper.Configuration;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Validation;
 using DocumentFormat.OpenXml.Wordprocessing;
@@ -188,14 +186,14 @@ public class DocumentApiTests : ApiTest
 
     private static IEnumerable<string> Titles(WordprocessingDocument document)
     {
-        return document.MainDocumentPart!.Document.Body!.Elements<Paragraph>()
+        return document.MainDocumentPart!.Document!.Body!.Elements<Paragraph>()
                        .Select(static p => p.InnerText)
                        .Where(static t => !string.IsNullOrWhiteSpace(t));
     }
 
     private static List<Table> Tables(WordprocessingDocument document)
     {
-        return document.MainDocumentPart!.Document.Body!.Elements<Table>().ToList();
+        return document.MainDocumentPart!.Document!.Body!.Elements<Table>().ToList();
     }
 
     private static IEnumerable<string> Cells(Table table)
@@ -211,14 +209,12 @@ public class DocumentApiTests : ApiTest
     private static List<Dictionary<string, string>> ReadCsv(string content)
     {
         using var reader = new StringReader(content);
-        using var csv = new CsvReader(reader, new CsvConfiguration(CultureInfo.InvariantCulture) { Delimiter = ";", });
+        using var csv = CsvReader.Create(reader, new CsvReaderOptions { Separator = ';', });
 
         var records = new List<Dictionary<string, string>>();
-        csv.Read();
-        csv.ReadHeader();
         while (csv.Read())
         {
-            records.Add(csv.HeaderRecord!.ToDictionary(static name => name, name => csv.GetField(name)!));
+            records.Add(csv.Headers.ToArray().ToDictionary(static name => name, name => csv.GetString(name)));
         }
 
         return records;

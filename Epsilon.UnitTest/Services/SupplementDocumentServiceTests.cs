@@ -53,6 +53,6 @@ public class SupplementDocumentServiceTests
 
         // Assert
         using var document = WordprocessingDocument.Open(stream, false);
-        Assert.Equal("First Second ", document.MainDocumentPart!.Document.Body!.InnerText);
+        Assert.Equal("First Second ", document.MainDocumentPart!.Document!.Body!.InnerText);
     }
 }
