@@ -1,5 +1,6 @@
 import type { LearningDomain, User } from "~/api.generated"
 import { useEpsilonStore } from "~/stores/use-store"
+import { domainPairs, getNewestDomainPair } from "~/utils/domain-pair"
 
 export interface TermRange {
 	customSelection: boolean
@@ -41,17 +42,20 @@ const loadSubmissions = async (): Promise<void> => {
 	}
 	store.setLoadingSubmissions(true)
 
-	const response = await api?.learning.learningOutcomesList({
-		studentId: store.selectedUser!.id.toString(),
-	})
-
-	if (response.error) {
-		store.addError(response.error)
+	try {
+		const response = await api.learning.learningOutcomesList({
+			studentId: store.selectedUser!.id.toString(),
+		})
+		store.setSubmissions(response.data)
+		store.setUsedDomains(getUsedDomainsByUser())
+	} catch (error) {
+		// Don't leave the results of another student on the screen.
+		store.setSubmissions([])
+		store.addError(error as object)
+	} finally {
+		store.setLoadingSubmissions(false)
+		filterSubmissions()
 	}
-	store.setSubmissions(response.data)
-	store.setUsedDomains(getUsedDomainsByUser())
-	store.setLoadingSubmissions(false)
-	filterSubmissions()
 }
 
 const getUsedDomainsByUser = (): string[] => {
@@ -109,7 +113,11 @@ const loadStudents = (): void => {
 			store.setLoadingStudents(false)
 			loadTerms(store.selectedUser!)
 		})
-		.catch((r) => store.addError(r))
+		.catch((r) => {
+			store.setLoadingStudents(false)
+			filterSubmissions()
+			store.addError(r)
+		})
 }
 
 const loadDomains = (domainNames: string[]): void => {
@@ -134,9 +142,18 @@ const loadDomains = (domainNames: string[]): void => {
 
 const getDomain = (hasColumnsRow: boolean): LearningDomain => {
 	const store = useEpsilonStore()
+	const end = store.selectedTermRange?.end
+	const untilEndOfTerm = store.submissions.filter(
+		(s) => !end || new Date(s.submittedAt!) <= end
+	)
+	const domainIds =
+		getNewestDomainPair(untilEndOfTerm, store.outcomes) ??
+		getNewestDomainPair(store.submissions, store.outcomes) ??
+		domainPairs[0]!
+
 	return store.domains.find(
 		(l) =>
-			store.usedDomains.includes(l.id!) &&
+			domainIds.includes(l.id!) &&
 			(hasColumnsRow
 				? l.columnsSet != undefined
 				: l.columnsSet == undefined)

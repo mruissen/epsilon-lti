@@ -1,15 +1,14 @@
-﻿using Bogus;
+﻿using System.Net.Http.Json;
 using Epsilon.Abstractions.Services;
 using Epsilon.Services;
 using Moq;
-using Tpcly.Canvas.Abstractions.GraphQl;
 using Tpcly.Canvas.Abstractions.Rest;
 
 namespace Epsilon.UnitTest.Services;
 
 public class LearningOutcomeCanvasResultServiceTests
 {
-    private readonly Mock<ICanvasGraphQlApi> _mockCanvasGraphQl = new Mock<ICanvasGraphQlApi>();
+    private readonly Mock<IEpsilonCanvasHttpClient> _mockCanvasClient = new Mock<IEpsilonCanvasHttpClient>();
     private readonly Mock<ICanvasRestApi> _mockCanvasRest = new Mock<ICanvasRestApi>();
     private readonly Mock<ILearningDomainService> _mockLearningDomainService = new Mock<ILearningDomainService>();
     private readonly LearningOutcomeCanvasResultService _learningOutcomeCanvasResultService;
@@ -17,7 +16,7 @@ public class LearningOutcomeCanvasResultServiceTests
 
     public LearningOutcomeCanvasResultServiceTests()
     {
-        _learningOutcomeCanvasResultService = new LearningOutcomeCanvasResultService(_mockCanvasGraphQl.Object, _mockCanvasRest.Object, _mockLearningDomainService.Object);
+        _learningOutcomeCanvasResultService = new LearningOutcomeCanvasResultService(_mockCanvasClient.Object, _mockCanvasRest.Object, _mockLearningDomainService.Object);
     }
 
     [Fact]
@@ -39,7 +38,8 @@ public class LearningOutcomeCanvasResultServiceTests
         var outcomes = TestDataGenerator.GenerateRandomLearningDomainOutcome(TestDataGenerator.GenerateRandomLearningDomain().Generate()).Generate(80);
         var canvasResponse = TestDataGeneratorCanvasResponse.GenerateCanvasSubmissionsResult(outcomes).Generate();
         _mockLearningDomainService.Setup(static m => m.GetOutcomes()).ReturnsAsync(outcomes);
-        _mockCanvasGraphQl.Setup(static m => m.Query(It.IsAny<string>(), It.IsAny<IDictionary<string, object>>())).ReturnsAsync(canvasResponse);
+        using var response = new HttpResponseMessage { Content = JsonContent.Create(new { data = canvasResponse, }), };
+        _mockCanvasClient.Setup(static m => m.Request(HttpMethod.Post, "graphql", It.IsAny<HttpContent>())).ReturnsAsync(response);
         //Act
         var results = await _learningOutcomeCanvasResultService.GetSubmissions("101").ToListAsync();
         //Assert

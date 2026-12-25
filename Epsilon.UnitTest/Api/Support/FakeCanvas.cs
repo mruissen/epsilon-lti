@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Web;
 
 namespace Epsilon.UnitTest.Api.Support;
@@ -13,6 +14,8 @@ namespace Epsilon.UnitTest.Api.Support;
 /// </summary>
 public sealed class FakeCanvas : HttpMessageHandler
 {
+    private const int SubmissionPageSize = 100;
+
     private readonly LtiPlatform _platform;
 
     public FakeCanvas(LtiPlatform platform)
@@ -68,16 +71,49 @@ public sealed class FakeCanvas : HttpMessageHandler
     {
         using var document = JsonDocument.Parse(body);
         var query = document.RootElement.GetProperty("query").GetString()!;
-        var studentId = document.RootElement.GetProperty("variables").GetProperty("studentIds").GetString()!;
-        var source = query.Contains("GetUserTerms", StringComparison.Ordinal)
-            ? Terms
-            : Submissions;
+        var variables = document.RootElement.GetProperty("variables");
+        var studentId = variables.GetProperty("studentIds").GetString()!;
+        if (query.Contains("GetUserTerms", StringComparison.Ordinal))
+        {
+            return Json(JsonSerializer.Serialize(new { data = new { legacyNode = Terms.TryGetValue(studentId, out var terms) ? new { enrollments = terms, } : null, }, }));
+        }
 
-        var node = source.TryGetValue(studentId, out var enrollments)
-            ? new { enrollments, }
+        var enrollments = Submissions.TryGetValue(studentId, out var found)
+            ? JsonSerializer.SerializeToNode(found)!.AsArray()
             : null;
 
-        return Json(JsonSerializer.Serialize(new { data = new { legacyNode = node, }, }));
+        if (query.Contains("GetNextSubmissions", StringComparison.Ordinal))
+        {
+            var courseId = variables.GetProperty("courseId").GetString();
+            var course = enrollments!.Select(static e => e!["course"]).First(c => c?["_id"]?.GetValue<string>() == courseId)!.DeepClone();
+            TakePage(course, int.Parse(variables.GetProperty("after").GetString()!, CultureInfo.InvariantCulture));
+
+            return Json(new JsonObject { ["data"] = new JsonObject { ["course"] = course, }, }.ToJsonString());
+        }
+
+        foreach (var enrollment in enrollments ?? [])
+        {
+            TakePage(enrollment!["course"], 0);
+        }
+
+        var user = enrollments == null
+            ? null
+            : new JsonObject { ["enrollments"] = enrollments, };
+
+        return Json(new JsonObject { ["data"] = new JsonObject { ["legacyNode"] = user, }, }.ToJsonString());
+    }
+
+    private static void TakePage(JsonNode? course, int start)
+    {
+        if (course?["submissionsConnection"] is not JsonObject connection)
+        {
+            return;
+        }
+
+        var nodes = connection["nodes"]!.AsArray();
+        var end = start + SubmissionPageSize;
+        connection["pageInfo"] = new JsonObject { ["hasNextPage"] = nodes.Count > end, ["endCursor"] = end.ToString(CultureInfo.InvariantCulture), };
+        connection["nodes"] = new JsonArray(nodes.Skip(start).Take(SubmissionPageSize).Select(static n => n!.DeepClone()).ToArray());
     }
 
     private HttpResponseMessage SearchUsers(Uri uri)

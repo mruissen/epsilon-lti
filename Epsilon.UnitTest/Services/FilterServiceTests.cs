@@ -82,8 +82,8 @@ public class FilterServiceTests
         // Act
         var terms = (await _filterService.GetParticipatedTerms("101")).ToList();
 
-        // Assert: the term of the current course is the newest one, and terms are unique.
-        Assert.Equal(currentCourse.Term!.Id, terms[0].Id);
+        // Assert: the term of the current course is included, and terms are unique.
+        Assert.Contains(terms, t => t.Id == currentCourse.Term!.Id);
         Assert.Equal(terms.Count, terms.DistinctBy(static t => t.Id).Count());
         Assert.Equal(terms.OrderByDescending(static t => t.StartAt), terms);
     }

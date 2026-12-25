@@ -13,14 +13,14 @@ public class FilterApiTests : ApiTest
             TestData.TermEnrollment(1, "autumn", "2023-09-01T00:00:00Z", "2024-02-20T00:00:00Z"),
             TestData.TermEnrollment(2, "autumn", "2023-09-01T00:00:00Z", "2024-02-20T00:00:00Z"),
             TestData.TermEnrollment(TestData.CourseId, "spring", "2024-02-01T00:00:00Z", "2024-07-31T00:00:00Z"),
-            TestData.TermEnrollment(3, "next-autumn", "2024-09-01T00:00:00Z", "2025-01-31T00:00:00Z"),
+            TestData.TermEnrollment(3, "future", "2999-09-01T00:00:00Z", "3000-01-31T00:00:00Z"),
             TestData.TermEnrollment(4, "undated", null, null),
         };
         using var client = Api.CreateClientFor(TestData.Alice);
 
         var terms = (await ReadJson(await client.GetAsync("/api/filter/participated-terms?studentId=101"))).EnumerateArray().ToList();
 
-        // Terms after the one of the current course are left out, and so are duplicates and terms without dates.
+        // Terms that have not started are left out, and so are duplicates and terms without dates.
         Assert.Equal(new[] { "spring", "autumn", }, terms.Select(static t => t.GetProperty("_id").GetString()));
         Assert.Equal("Term spring", terms[0].GetProperty("name").GetString());
         Assert.Equal(Utc(2024, 7, 31), terms[0].GetProperty("endAt").GetDateTime().ToUniversalTime());
@@ -28,6 +28,21 @@ public class FilterApiTests : ApiTest
         // An older term ends where the next one starts, so that terms never overlap.
         Assert.Equal(Utc(2023, 9, 1), terms[1].GetProperty("startAt").GetDateTime().ToUniversalTime());
         Assert.Equal(Utc(2024, 2, 1), terms[1].GetProperty("endAt").GetDateTime().ToUniversalTime());
+    }
+
+    [Fact]
+    public async Task ParticipatedTerms_OpenedFromAnOlderCourse_ReturnsLaterTermsToo()
+    {
+        Api.Canvas.Terms["101"] = new[]
+        {
+            TestData.TermEnrollment(TestData.CourseId, "semester-5", "2024-02-01T00:00:00Z", "2024-07-31T00:00:00Z"),
+            TestData.TermEnrollment(2, "semester-6", "2024-09-01T00:00:00Z", "2025-01-31T00:00:00Z"),
+        };
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        var terms = await ReadJson(await client.GetAsync("/api/filter/participated-terms?studentId=101"));
+
+        Assert.Equal(new[] { "semester-6", "semester-5", }, terms.EnumerateArray().Select(static t => t.GetProperty("_id").GetString()));
     }
 
     [Fact]

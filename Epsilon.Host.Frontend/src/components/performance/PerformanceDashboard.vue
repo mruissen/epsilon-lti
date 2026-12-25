@@ -15,6 +15,7 @@
 			<v-col xs="12" md="8">
 				<CompetenceGraph
 					v-if="store.domains.length > 3 && store.filteredSubmissions"
+					:key="service.getDomain(true)?.id"
 					class="competence-graph"
 					:is-loading="store.loadingSubmissions"
 					:domain="service.getDomain(true)"
@@ -23,6 +24,7 @@
 			<v-col xs="12" md="4">
 				<PersonalDevelopmentGraph
 					v-if="store.domains.length > 3 && store.filteredSubmissions"
+					:key="service.getDomain(false)?.id"
 					:is-loading="store.loadingSubmissions"
 					:domain="service.getDomain(false)"
 					:submissions="store.filteredSubmissions" />
