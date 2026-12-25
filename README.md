@@ -6,6 +6,18 @@ During each semester, it is requested to take note of all KPI's which have been 
 ![epsilon](https://github.com/tpcly/epsilon-lti/assets/44571222/dcfb9f8d-f6c3-43fb-8ab5-9ff8628c9d62)
 
 
+## Database user
+
+The API uses its own database user instead of `root`. MariaDB creates that user when it starts with an empty data folder.
+For a database that already exists, create it once with the name and password from the settings:
+
+```sql
+CREATE USER 'epsilon'@'%' IDENTIFIED BY '<DB_PASSWORD>';
+GRANT ALL PRIVILEGES ON `Epsilon`.* TO 'epsilon'@'%';
+```
+
+`MARIADB_ROOT_PASSWORD` is only read for a new database as well. Change the password of an existing `root` user with `ALTER USER`.
+
 ## Contributors
 
 <a href = "https://github.com/tpcly/epsilon-lti/graphs/contributors">

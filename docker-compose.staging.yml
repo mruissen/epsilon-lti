@@ -49,6 +49,7 @@ services:
     env_file:
       - .env.staging
     ports:
-      - 3306:3306
+      # Only reachable on the server itself, for example through an SSH tunnel to run migrations.
+      - 127.0.0.1:3306:3306
     volumes:
       - /epsilon-data:/var/lib/mysql
