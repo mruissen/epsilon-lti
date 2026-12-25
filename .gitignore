@@ -656,3 +656,7 @@ appsettings.*.json
 Epsilon.Host.Frontend/vite.config.ts
 Epsilon.Host.Frontend/package-lock.json
 epsilon-data
+
+### Settings with secrets ###
+.env*
+!.env*.example

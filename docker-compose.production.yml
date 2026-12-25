@@ -28,7 +28,7 @@ services:
       - "traefik.http.routers.frontend.rule=Host(`epsilon.deltafhict.nl`)"
       - "traefik.http.routers.frontend.tls.certresolver=letsencrypt"
     env_file:
-      - .env.production
+      - .env.production.frontend
   api:
     container_name: Epsilon-API
     image: "ghcr.io/${GHCR_OWNER:-mruissen}/epsilon-api:prod"
@@ -47,7 +47,7 @@ services:
       # Upgrades the system tables of a database made by an older MariaDB version.
       - MARIADB_AUTO_UPGRADE=1
     env_file:
-      - .env.production
+      - .env.production.db
     ports:
       # Only reachable on the server itself, for example through an SSH tunnel to run migrations.
       - 127.0.0.1:3306:3306
