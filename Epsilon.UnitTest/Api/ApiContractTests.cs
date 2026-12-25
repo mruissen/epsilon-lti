@@ -26,7 +26,8 @@ public class ApiContractTests : ApiTest
     [Fact]
     public async Task Swagger_DescribesExactlyTheTestedEndpoints()
     {
-        using var client = Api.CreateAnonymousClient();
+        using var api = new EpsilonApi { Environment = "Development", };
+        using var client = api.CreateAnonymousClient();
 
         var document = await ReadJson(await client.GetAsync("/swagger/v1/swagger.json"));
 
@@ -35,6 +36,16 @@ public class ApiContractTests : ApiTest
                                 .SelectMany(static path => path.Value.EnumerateObject().Select(method => $"{method.Name.ToUpperInvariant()} {path.Name}"));
         var tested = Endpoints.Select(static e => $"{e.Data.Item1} {e.Data.Item2}");
         Assert.Equal(tested.Order(StringComparer.Ordinal), described.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("/swagger/v1/swagger.json")]
+    [InlineData("/swagger/index.html")]
+    public async Task Swagger_IsNotAvailableInProduction(string url)
+    {
+        using var client = Api.CreateAnonymousClient();
+
+        await AssertStatus(HttpStatusCode.NotFound, await client.GetAsync(url));
     }
 
     [Theory]
