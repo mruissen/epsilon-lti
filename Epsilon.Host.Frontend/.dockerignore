@@ -1,0 +1,10 @@
+.env*
+.git
+.idea
+.nuxt*
+.output
+.vscode
+Dockerfile
+README.md
+dist
+node_modules
