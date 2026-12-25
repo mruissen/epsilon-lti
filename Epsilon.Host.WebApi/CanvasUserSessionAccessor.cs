@@ -10,11 +10,13 @@ public class CanvasUserSessionAccessor : ICanvasUserSessionAccessor
 {
     private readonly IHttpContextAccessor _contextAccessor;
     private readonly CanvasOptions _canvasOptions;
+    private readonly IHostEnvironment _environment;
 
-    public CanvasUserSessionAccessor(IHttpContextAccessor contextAccessor, IOptions<CanvasOptions> canvasOptions)
+    public CanvasUserSessionAccessor(IHttpContextAccessor contextAccessor, IOptions<CanvasOptions> canvasOptions, IHostEnvironment environment)
     {
         _contextAccessor = contextAccessor;
         _canvasOptions = canvasOptions.Value;
+        _environment = environment;
     }
 
     public async Task<CanvasUserSession?> GetSessionAsync()
@@ -25,29 +27,24 @@ public class CanvasUserSessionAccessor : ICanvasUserSessionAccessor
             return null;
         }
 
-        var courseId = _canvasOptions.OverrideCourseId ?? null;
-        var userId = _canvasOptions.OverrideUserId ?? null;
-        var isTeacher = _canvasOptions.OverrideCourseId is not null && _canvasOptions.OverrideUserId is not null;
-
-        if (courseId == null && userId == null)
+        // Without an LTI launch there is no user, so in development it can come from the settings.
+        if (_environment.IsDevelopment() && _canvasOptions is { OverrideCourseId: { } overrideCourseId, OverrideUserId: { } overrideUserId, })
         {
-            var ltiMessage = await context.GetLtiMessageAsync();
-            if (ltiMessage?.Custom == null
-                || !ltiMessage.Custom.TryGetValue("course_id", out var courseIdRaw)
-                || !ltiMessage.Custom.TryGetValue("user_id", out var userIdRaw))
-            {
-                return null;
-            }
-            courseId = int.Parse(courseIdRaw.ToString()!, CultureInfo.InvariantCulture);
-            userId = int.Parse(userIdRaw.ToString()!, CultureInfo.InvariantCulture);
-            isTeacher = ltiMessage.Roles?.Contains("http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor") ?? false;
+            return new CanvasUserSession(overrideCourseId, overrideUserId, true);
         }
-        
-        
+
+        var ltiMessage = await context.GetLtiMessageAsync();
+        if (ltiMessage?.Custom == null
+            || !ltiMessage.Custom.TryGetValue("course_id", out var courseId)
+            || !ltiMessage.Custom.TryGetValue("user_id", out var userId))
+        {
+            return null;
+        }
+
         return new CanvasUserSession(
-            courseId!.Value,
-            userId!.Value,
-            isTeacher
+            int.Parse(courseId.ToString()!, CultureInfo.InvariantCulture),
+            int.Parse(userId.ToString()!, CultureInfo.InvariantCulture),
+            ltiMessage.Roles?.Contains("http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor") ?? false
         );
     }
 }
