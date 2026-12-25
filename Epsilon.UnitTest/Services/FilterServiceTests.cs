@@ -5,7 +5,7 @@ using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
 using Epsilon.Services;
 using Moq;
-using Tpcly.Canvas.Abstractions.GraphQl;
+using Epsilon.Abstractions.Canvas.GraphQl;
 using Enrollment = Epsilon.Abstractions.Enrollment;
 
 namespace Epsilon.UnitTest.Services;
@@ -105,7 +105,7 @@ public class FilterServiceTests
         Assert.Empty(terms);
     }
 
-    private static HttpResponseMessage CreatePage(Tpcly.Canvas.Abstractions.Rest.User user, string link)
+    private static HttpResponseMessage CreatePage(Epsilon.Abstractions.Canvas.Rest.User user, string link)
     {
         var response = new HttpResponseMessage { Content = JsonContent.Create(new[] { new Enrollment(1, user, "StudentEnrollment"), }), };
         response.Headers.TryAddWithoutValidation("link", link);

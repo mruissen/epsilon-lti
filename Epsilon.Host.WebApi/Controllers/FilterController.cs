@@ -1,8 +1,8 @@
 using Epsilon.Abstractions.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Tpcly.Canvas.Abstractions.GraphQl;
-using User = Tpcly.Canvas.Abstractions.Rest.User;
+using Epsilon.Abstractions.Canvas.GraphQl;
+using User = Epsilon.Abstractions.Canvas.Rest.User;
 
 namespace Epsilon.Host.WebApi.Controllers;
 

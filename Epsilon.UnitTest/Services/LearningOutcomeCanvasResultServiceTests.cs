@@ -2,7 +2,7 @@
 using Epsilon.Abstractions.Services;
 using Epsilon.Services;
 using Moq;
-using Tpcly.Canvas.Abstractions.GraphQl;
+using Epsilon.Abstractions.Canvas.GraphQl;
 
 namespace Epsilon.UnitTest.Services;
 

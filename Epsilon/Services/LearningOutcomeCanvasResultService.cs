@@ -1,7 +1,7 @@
 using System.Globalization;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
-using Tpcly.Canvas.Abstractions.GraphQl;
+using Epsilon.Abstractions.Canvas.GraphQl;
 
 namespace Epsilon.Services;
 

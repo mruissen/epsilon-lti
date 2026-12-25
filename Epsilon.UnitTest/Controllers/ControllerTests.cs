@@ -6,8 +6,8 @@ using Epsilon.Abstractions.Services;
 using Epsilon.Host.WebApi.Controllers;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using Tpcly.Canvas.Abstractions.GraphQl;
-using User = Tpcly.Canvas.Abstractions.Rest.User;
+using Epsilon.Abstractions.Canvas.GraphQl;
+using User = Epsilon.Abstractions.Canvas.Rest.User;
 
 namespace Epsilon.UnitTest.Controllers;
 
