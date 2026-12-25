@@ -20,8 +20,6 @@ public class AccessControlTests : ApiTest
                 TestData.SubmissionEnrollment(1, TestData.Submission("essay", "2024-05-01T12:00:00Z", (TestData.AnalysisOutcome, 4))),
             };
         }
-
-        Api.Canvas.Users.Add(TestData.Bob);
     }
 
     [Theory]
@@ -40,7 +38,15 @@ public class AccessControlTests : ApiTest
     {
         using var client = Api.CreateClientFor(TestData.Alice);
 
-        await AssertStatus(HttpStatusCode.Forbidden, await client.PostAsJsonAsync(EdubadgeUrl, new[] { "Bob", }));
+        await AssertStatus(HttpStatusCode.Forbidden, await client.PostAsJsonAsync(EdubadgeUrl, new[] { TestData.Bob.Id, }));
+    }
+
+    [Fact]
+    public async Task EdubadgeCsv_WithStudentOutsideTheCourse_ReturnsForbidden()
+    {
+        using var client = Api.CreateClientFor(TestData.Teacher);
+
+        await AssertStatus(HttpStatusCode.Forbidden, await client.PostAsJsonAsync(EdubadgeUrl, new[] { TestData.Bob.Id, 999, }));
     }
 
     [Theory]

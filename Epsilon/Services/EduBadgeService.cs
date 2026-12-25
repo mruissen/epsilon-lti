@@ -1,9 +1,9 @@
-﻿using System.Collections.ObjectModel;
-using System.Globalization;
+﻿using System.Globalization;
 using System.Text;
 using CsvHelper;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
+using Tpcly.Canvas.Abstractions.Rest;
 
 namespace Epsilon.Services;
 
@@ -18,20 +18,17 @@ public class EduBadgeService : IEduBadgeService
         _learningDomainService = learningDomainService;
     }
 
-    public async Task<Dictionary<string, List<LearningDomainSubmission>>> GetData(Collection<string> searchQuery, DateTime from, DateTime to)
+    public async Task<Dictionary<string, List<LearningDomainSubmission>>> GetData(IEnumerable<User> students, DateTime from, DateTime to)
     {
         var results = new Dictionary<string, List<LearningDomainSubmission>>();
-        foreach (var search in searchQuery)
-
+        foreach (var student in students)
         {
-            var users = await _canvasResultService.SearchUsers(1, search);
-            var user = users?.First() ?? throw new HttpRequestException("No user found");
-            var result = await _canvasResultService.GetSubmissions(user.Id.ToString(CultureInfo.CurrentCulture), from)
+            var result = await _canvasResultService.GetSubmissions(student.Id.ToString(CultureInfo.InvariantCulture), from)
                                                    .Where(e => e.Criteria.Any() && e.SubmittedAt <= to)
                                                    .ToListAsync();
 
             if (result.Any(static r => r.Results.Any(static rr => rr.Grade >= 3)))
-                results.Add(user.LoginId, result);
+                results.Add(student.LoginId, result);
         }
 
         return results;

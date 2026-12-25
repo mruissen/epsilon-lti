@@ -57,7 +57,6 @@ public class ApiContractTests : ApiTest
         {
             TestData.SubmissionEnrollment(1, TestData.Submission("essay", "2024-03-01T12:00:00Z", (TestData.AnalysisOutcome, 4))),
         };
-        Api.Canvas.Users.Add(TestData.Alice);
         using var client = Api.CreateClientFor(TestData.Teacher);
 
         var response = await Send(client, method, url);
@@ -111,7 +110,7 @@ public class ApiContractTests : ApiTest
     private static async Task<HttpResponseMessage> Send(HttpClient client, string method, string url)
     {
         return method == "POST"
-            ? await client.PostAsJsonAsync(url, new[] { TestData.Alice.Name, })
+            ? await client.PostAsJsonAsync(url, new[] { TestData.Alice.Id, })
             : await client.GetAsync(url);
     }
 }

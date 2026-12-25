@@ -29,7 +29,7 @@ public class ControllerTests
     private readonly Mock<ILearningOutcomeCanvasResultService> _results = new Mock<ILearningOutcomeCanvasResultService>(MockBehavior.Strict);
     private readonly Mock<IAuthorizationUser> _authorization = new Mock<IAuthorizationUser>(MockBehavior.Strict);
 
-    private DocumentController Documents => new DocumentController(_competenceDocuments.Object, _eduBadges.Object, _supplementDocuments.Object, _authorization.Object);
+    private DocumentController Documents => new DocumentController(_competenceDocuments.Object, _eduBadges.Object, _supplementDocuments.Object, _authorization.Object, _filters.Object);
 
     private FilterController Filters => new FilterController(_filters.Object, _authorization.Object);
 
@@ -69,12 +69,13 @@ public class ControllerTests
     public async Task DownloadCsv_ReturnsTheWrittenCsv()
     {
         _authorization.Setup(static a => a.IsCurrentUserTeacher()).ReturnsAsync(true);
-        var search = new Collection<string> { "Alice", };
+        var alice = new User("Alice", 101, "alice@student.test");
+        _filters.Setup(static s => s.GetAccessibleStudents()).ReturnsAsync([alice, new User("Bob", 102, "bob@student.test"),]);
         var data = new Dictionary<string, List<LearningDomainSubmission>>();
-        _eduBadges.Setup(s => s.GetData(search, s_from, s_to)).ReturnsAsync(data);
+        _eduBadges.Setup(s => s.GetData(new[] { alice, }, s_from, s_to)).ReturnsAsync(data);
         _eduBadges.Setup(s => s.WriteDocument(data)).ReturnsAsync("é;csv");
 
-        var result = await Documents.DownloadCsv(search, s_from, s_to);
+        var result = await Documents.DownloadCsv(new Collection<int> { 101, }, s_from, s_to);
 
         AssertFile(result, "é;csv", "text/csv", "Edubadges.csv");
     }
@@ -136,7 +137,7 @@ public class ControllerTests
 
         Assert.IsType<ForbidResult>(await Documents.DownloadWord("102", s_from, s_to, "one"));
         Assert.IsType<ForbidResult>(await Documents.DownloadSupplement("102", "one"));
-        Assert.IsType<ForbidResult>(await Documents.DownloadCsv(new Collection<string> { "Bob", }, s_from, s_to));
+        Assert.IsType<ForbidResult>(await Documents.DownloadCsv(new Collection<int> { 102, }, s_from, s_to));
         Assert.IsType<ForbidResult>((await filters.GetParticipatedTerms("102")).Result);
     }
 
