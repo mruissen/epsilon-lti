@@ -56,7 +56,71 @@ public class LearningApiTests : ApiTest
 
         var submission = Assert.Single(submissions.EnumerateArray());
         Assert.Equal(new DateTime(2024, 4, 1, 12, 0, 0, DateTimeKind.Utc), submission.GetProperty("submittedAt").GetDateTime().ToUniversalTime());
-        Assert.Single(submission.GetProperty("results").EnumerateArray());
+        Assert.Equal(4, Assert.Single(submission.GetProperty("results").EnumerateArray()).GetProperty("grade").GetDouble());
+    }
+
+    [Fact]
+    public async Task Outcomes_WithUngradedLastAttempt_KeepsTheEarlierGrade()
+    {
+        Api.Canvas.Submissions["101"] = new[]
+        {
+            TestData.SubmissionEnrollment(1, TestData.Submission("essay", new[]
+            {
+                ("2024-03-01T12:00:00Z", new (int, double?)[] { (TestData.AnalysisOutcome, 2), }),
+                ("2024-04-01T12:00:00Z", new (int, double?)[] { (TestData.AnalysisOutcome, null), }),
+            })),
+        };
+
+        var submission = Assert.Single(await GetOutcomes());
+
+        Assert.Equal(2, Assert.Single(submission.GetProperty("results").EnumerateArray()).GetProperty("grade").GetDouble());
+    }
+
+    [Fact]
+    public async Task Outcomes_WithMoreSubmissionsThanOnePage_ReturnsAll()
+    {
+        var submissions = Enumerable.Range(0, 250)
+                                    .Select(static i => TestData.Submission($"essay-{i}", "2024-03-01T12:00:00Z", (TestData.AnalysisOutcome, 4)))
+                                    .ToArray();
+        Api.Canvas.Submissions["101"] = new[] { TestData.SubmissionEnrollment(1, submissions), TestData.SubmissionEnrollment(2, submissions[0]), };
+
+        var names = (await GetOutcomes()).Select(static s => s.GetProperty("assignment").GetString()).ToList();
+
+        Assert.Equal(251, names.Count);
+        Assert.Equal(250, names.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task Outcomes_WhenRubricChangedAfterGrading_StillReturnsTheResult()
+    {
+        // Canvas has no criterion for the rating anymore, and the rubric has no such outcome.
+        var rating = new { points = 4.0, criterion = (object?)null, outcome = new { _id = $"{TestData.AnalysisOutcome}", masteryPoints = 3.0, }, };
+        Api.Canvas.Submissions["101"] = new[] { TestData.SubmissionEnrollment(1, SubmissionWithRating("2024-03-01T12:00:00Z", null, rating)), };
+
+        var submission = Assert.Single(await GetOutcomes());
+
+        var criterion = Assert.Single(submission.GetProperty("criteria").EnumerateArray());
+        Assert.Equal(TestData.AnalysisOutcome, criterion.GetProperty("id").GetInt32());
+        Assert.Equal(3, criterion.GetProperty("masteryPoints").GetDouble());
+        Assert.Equal(4, Assert.Single(submission.GetProperty("results").EnumerateArray()).GetProperty("grade").GetDouble());
+    }
+
+    [Fact]
+    public async Task Outcomes_GradedWithoutSubmitting_UsesTheDateOfTheGrade()
+    {
+        var rating = new { points = 4.0, outcome = new { _id = $"{TestData.AnalysisOutcome}", masteryPoints = 3.0, }, };
+        Api.Canvas.Submissions["101"] = new[]
+        {
+            TestData.SubmissionEnrollment(1,
+                SubmissionWithRating(null, "2024-05-01T12:00:00Z", rating),
+                SubmissionWithRating(null, "2024-05-01T12:00:00Z", null, "missed")),
+        };
+
+        // Work that was neither submitted nor assessed is left out.
+        var submission = Assert.Single(await GetOutcomes());
+
+        Assert.Equal(new DateTime(2024, 5, 1, 12, 0, 0, DateTimeKind.Utc), submission.GetProperty("submittedAt").GetDateTime().ToUniversalTime());
+        Assert.Contains("\"submittedSince\":null", Api.Canvas.Requests.Single(static r => r.Uri.AbsolutePath == "/api/graphql").Body, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -221,6 +285,33 @@ public class LearningApiTests : ApiTest
         Assert.False(analysis.TryGetProperty("tenantId", out _));
 
         Assert.Equal(JsonValueKind.Null, outcomes[TestData.SkillOutcome].GetProperty("column").ValueKind);
+    }
+
+    private async Task<List<JsonElement>> GetOutcomes()
+    {
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        return (await ReadJson(await client.GetAsync("/api/learning/outcomes?studentId=101"))).EnumerateArray().ToList();
+    }
+
+    private static object SubmissionWithRating(string? submittedAt, string? gradedAt, object? rating, string name = "essay")
+    {
+        return new
+        {
+            assignment = new { name, htmlUrl = $"https://canvas.test/assignments/{name}", rubric = new { criteria = Array.Empty<object>(), }, },
+            submissionHistoriesConnection = new
+            {
+                nodes = new[]
+                {
+                    new
+                    {
+                        submittedAt,
+                        gradedAt,
+                        rubricAssessmentsConnection = new { nodes = rating == null ? Array.Empty<object>() : new object[] { new { assessmentRatings = new[] { rating, }, }, }, },
+                    },
+                },
+            },
+        };
     }
 
     private static IEnumerable<string?> TypeIds(JsonElement domain, string set)

@@ -52,7 +52,7 @@ public class FilterService : IFilterService
         if (response?.LegacyNode?.Enrollments == null)
             return Enumerable.Empty<EnrollmentTerm>();
 
-        //Get the term max based on the current course Epsilon resides in.
+        // Show every term that has started, also when Epsilon is opened from the course of an older term.
         var currentCourseEnrolment
             = response.LegacyNode.Enrollments.FirstOrDefault(enrollment => enrollment?.Course?.Id == canvasUser?.CourseId.ToString(CultureInfo.InvariantCulture));
 
@@ -61,7 +61,7 @@ public class FilterService : IFilterService
                                         .Select(static e => e.Course?.Term!)
                                         .DistinctBy(static t => t?.Id)
                                         .Where(term => term is { StartAt: not null, EndAt: not null, }
-                                                       && term.StartAt <= (currentCourseEnrolment?.Course?.Term?.StartAt ?? DateTime.Now))
+                                                       && (term.StartAt <= DateTime.Now || term.StartAt <= currentCourseEnrolment?.Course?.Term?.StartAt))
                                         .OrderByDescending(static term => term?.StartAt).ToList();
 
 

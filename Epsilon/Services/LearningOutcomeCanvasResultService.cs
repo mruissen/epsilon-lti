@@ -1,59 +1,56 @@
 using System.Globalization;
+using System.Net.Http.Json;
+using System.Text.Json;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
-using Tpcly.Canvas.Abstractions.GraphQl;
 using Tpcly.Canvas.Abstractions.Rest;
-using User = Tpcly.Canvas.Abstractions.Rest.User;
 
 namespace Epsilon.Services;
 
 public class LearningOutcomeCanvasResultService : ILearningOutcomeCanvasResultService
 {
-    private const string Query = @"
-        query GetSubmissions($studentIds: ID!, $submittedSince: DateTime) {
-          legacyNode(_id: $studentIds, type: User) {
-            ... on User {
-              enrollments {
-                _id
-                course {
-                  _id
-                  name
-                  submissionsConnection(studentIds: [$studentIds],  filter: {submittedSince: $submittedSince}, first: 100) {
-                    nodes {
-                      assignment {
+    private const string SubmissionsFields = @"
+        submissionsConnection(
+          studentIds: [$studentIds]
+          filter: {submittedSince: $submittedSince}
+          orderBy: [{field: _id, direction: ascending}]
+          first: 100
+          after: $after
+        ) {
+          pageInfo {
+            hasNextPage
+            endCursor
+          }
+          nodes {
+            assignment {
+              htmlUrl
+              name
+              rubric {
+                criteria {
+                  outcome {
+                    _id
+                    masteryPoints
+                  }
+                }
+              }
+            }
+            submissionHistoriesConnection {
+              nodes {
+                attempt
+                submittedAt
+                gradedAt
+                rubricAssessmentsConnection {
+                  nodes {
+                    assessmentRatings {
+                      points
+                      outcome {
                         _id
-                        htmlUrl
-                        name
-                        rubric {
-                          criteria {
-                            outcome {
-                              _id
-                              masteryPoints
-                            }
-                          }
-                        }
+                        masteryPoints
                       }
-                      submissionHistoriesConnection {
-                        nodes {
-                          attempt
-                          submittedAt
-                          postedAt
-                          rubricAssessmentsConnection {
-                            nodes {
-                              assessmentRatings {
-                                _id
-                                points
-                                criterion {
-                                  outcome {
-                                    _id
-                                    title
-                                    masteryPoints
-                                  }
-                                  masteryPoints
-                                }
-                              }
-                            }
-                          }
+                      criterion {
+                        outcome {
+                          _id
+                          masteryPoints
                         }
                       }
                     }
@@ -65,51 +62,72 @@ public class LearningOutcomeCanvasResultService : ILearningOutcomeCanvasResultSe
         }
     ";
 
-    private readonly ICanvasGraphQlApi _canvasGraphQlApi;
+    private const string Query = @"
+        query GetSubmissions($studentIds: ID!, $submittedSince: DateTime, $after: String) {
+          legacyNode(_id: $studentIds, type: User) {
+            ... on User {
+              enrollments {
+                course {
+                  _id" + SubmissionsFields + @"
+                }
+              }
+            }
+          }
+        }
+    ";
+
+    private const string NextPageQuery = @"
+        query GetNextSubmissions($courseId: ID!, $studentIds: ID!, $submittedSince: DateTime, $after: String) {
+          course(id: $courseId) {
+            _id" + SubmissionsFields + @"
+          }
+        }
+    ";
+
+    private static readonly JsonSerializerOptions s_jsonOptions = new JsonSerializerOptions(JsonSerializerDefaults.Web);
+
+    private readonly IEpsilonCanvasHttpClient _canvasClient;
     private readonly ICanvasRestApi _canvasRestApi;
     private readonly ILearningDomainService _learningDomainService;
 
     public LearningOutcomeCanvasResultService(
-        ICanvasGraphQlApi canvasGraphQlApi,
+        IEpsilonCanvasHttpClient canvasClient,
         ICanvasRestApi canvasRestApi,
         ILearningDomainService learningDomainService
     )
     {
-        _canvasGraphQlApi = canvasGraphQlApi;
+        _canvasClient = canvasClient;
         _canvasRestApi = canvasRestApi;
         _learningDomainService = learningDomainService;
     }
 
     public async IAsyncEnumerable<LearningDomainSubmission> GetSubmissions(string studentId, DateTime? submittedSince = null)
     {
-        var submissionsTask = _canvasGraphQlApi.Query(Query, new Dictionary<string, object>
+        // Without a date, Canvas also returns work that was graded without being submitted.
+        var variables = new Dictionary<string, object?>
         {
             { "studentIds", studentId },
-            { "submittedSince", submittedSince?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) ?? "1970-01-01" },
-        });
-        
+            { "submittedSince", submittedSince?.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) },
+            { "after", null },
+        };
+
+        var responseTask = SendQuery(Query, variables);
         var domainOutcomesTask = _learningDomainService.GetOutcomes();
 
-        await Task.WhenAll(submissionsTask, domainOutcomesTask);
+        await Task.WhenAll(responseTask, domainOutcomesTask);
 
-        var enrollments = submissionsTask.Result?.LegacyNode?.Enrollments ?? throw new HttpRequestException("No Enrollments are given");
+        var enrollments = (await responseTask)?.LegacyNode?.Enrollments ?? throw new HttpRequestException("No Enrollments are given");
+        var domainOutcomes = (await domainOutcomesTask).OfType<LearningDomainOutcome>().DistinctBy(static o => o.Id).ToDictionary(static o => o.Id);
 
-        foreach (var enrollment in enrollments.DistinctBy(static e => e.Course?.Id))
+        foreach (var course in enrollments.Select(static e => e.Course).OfType<CanvasCourse>().DistinctBy(static c => c.Id))
         {
-            if (enrollment.Course?.Submissions?.Nodes != null)
-            {
-                foreach (var submissions in enrollment.Course.Submissions.Nodes.GroupBy(static s => s.Assignment?.HtmlUrl ))
-                {
-                    var latestSubmission = submissions.First();
+            var courseSubmissions = await GetAllSubmissions(course, variables);
 
-                    yield return new LearningDomainSubmission(
-                        latestSubmission.Assignment?.Name,
-                        latestSubmission.Assignment?.HtmlUrl,
-                        latestSubmission.SubmissionHistories?.Nodes.OrderByDescending(static sh => sh.SubmittedAt).First().SubmittedAt ?? new DateTime(),
-                        GetSubmissionCriteria(latestSubmission, domainOutcomesTask),
-                        GetOutcomeResults(submissions, domainOutcomesTask)
-                    );
-                }
+            foreach (var submissions in courseSubmissions.GroupBy(static s => s.Assignment?.HtmlUrl))
+            {
+                var submission = CreateSubmission(submissions.First().Assignment, submissions, domainOutcomes);
+                if (submission != null)
+                    yield return submission;
             }
         }
     }
@@ -119,64 +137,76 @@ public class LearningOutcomeCanvasResultService : ILearningOutcomeCanvasResultSe
         return await _canvasRestApi.Accounts.GetUsers(accountId, query);
     }
 
-    private static IEnumerable<LearningDomainCriteria> GetSubmissionCriteria(Submission? submission, Task<IEnumerable<LearningDomainOutcome?>>? domainOutcomesTask)
+    private async Task<List<CanvasSubmission>> GetAllSubmissions(CanvasCourse course, Dictionary<string, object?> variables)
     {
-        var results = new List<LearningDomainCriteria>();
-        if (submission!.Assignment?.Rubric?.Criteria != null)
+        var page = course.SubmissionsConnection;
+        var submissions = new List<CanvasSubmission>(page?.Nodes ?? []);
+
+        while (page?.PageInfo is { HasNextPage: true, EndCursor: not null, })
         {
-            foreach (var criteria in submission.Assignment.Rubric.Criteria)
+            var data = await SendQuery(NextPageQuery, new Dictionary<string, object?>(variables)
             {
-                if (criteria.Outcome != null)
-                {
-                    var existingDomainCriteria = domainOutcomesTask?.Result.SingleOrDefault(o => o?.Id == criteria.Outcome.Id) != null;
-                    if (existingDomainCriteria)
-                    {
-                        results.Add(new LearningDomainCriteria(
-                            criteria.Outcome.Id,
-                            criteria.Outcome.MasteryPoints
-                        ));
-                    }
-                }
-            }
+                ["courseId"] = course.Id,
+                ["after"] = page.PageInfo.EndCursor,
+            });
+
+            // Fail instead of showing an incomplete list as if it were complete.
+            page = data?.Course?.SubmissionsConnection ?? throw new HttpRequestException("The next page of submissions is missing");
+            submissions.AddRange(page.Nodes ?? []);
         }
 
-        return results;
+        return submissions;
     }
 
+    private async Task<CanvasData?> SendQuery(string query, Dictionary<string, object?> variables)
+    {
+        using var content = JsonContent.Create(new { query, variables, });
+        using var response = await _canvasClient.Request(HttpMethod.Post, "graphql", content);
 
-    private static IEnumerable<LearningDomainOutcomeRecord> GetOutcomeResults(
-        IEnumerable<Submission> submissions,
-        Task<IEnumerable<LearningDomainOutcome?>>? domainOutcomesTask
+        return (await response.Content.ReadFromJsonAsync<CanvasResponse>(s_jsonOptions))?.Data;
+    }
+
+    private static LearningDomainSubmission? CreateSubmission(
+        CanvasAssignment? assignment,
+        IEnumerable<CanvasSubmission> submissions,
+        Dictionary<int, LearningDomainOutcome> domainOutcomes
     )
     {
-        var outcomeRecords = new List<LearningDomainOutcomeRecord>();
+        // Canvas lists the attempts from old to new.
+        var attempts = submissions.SelectMany(static s => s.SubmissionHistoriesConnection?.Nodes ?? [])
+                                  .OrderByDescending(static a => a.SubmittedAt ?? a.GradedAt)
+                                  .ThenByDescending(static a => a.Attempt)
+                                  .ToList();
 
-        foreach (var submissionHistory in submissions.OrderByDescending(static s => s.SubmittedAt))
-        {
-            var rubricAssessments = submissionHistory.SubmissionHistories?.Nodes.SelectMany(static sH =>
-                sH.RubricAssessments?.Nodes.SelectMany(static ar => ar.AssessmentRatings?.Where(static ar => ar is
-                {
-                    Points: not null,
-                    Criterion.MasteryPoints: not null,
-                    Criterion.Outcome: not null,
-                }) ?? throw new HttpRequestException("Assessment Ratings not possible for rubric assessment"))
-                ?? throw new HttpRequestException("Criteria for RubricAssessments not possible")) 
-                ?? throw new HttpRequestException("RubricAssessments not possible");
+        // The newest grade of every outcome counts. An attempt that isn't graded yet keeps the earlier grade.
+        // Canvas has no criterion for a rating when the rubric changed after grading, but still knows the outcome.
+        var ratings = attempts.SelectMany(static a => a.RubricAssessmentsConnection?.Nodes ?? [])
+                              .SelectMany(static a => a.AssessmentRatings ?? [])
+                              .Where(static r => r.Points != null)
+                              .Select(static r => (Outcome: r.Outcome ?? r.Criterion?.Outcome, r.Points))
+                              .Where(r => r.Outcome != null && domainOutcomes.ContainsKey(r.Outcome.Id))
+                              .DistinctBy(static r => r.Outcome!.Id)
+                              .ToList();
 
-            foreach (var assessment in rubricAssessments)
-            {
-                var outcome = domainOutcomesTask?.Result.SingleOrDefault(o => o?.Id == assessment?.Criterion?.Outcome?.Id);
-                if (outcome != null)
-                {
-                    if (outcomeRecords.All(r => r.Outcome.Id != outcome.Id))
-                        outcomeRecords.Add(new LearningDomainOutcomeRecord(outcome, assessment?.Points));
-                }
-            }
-        }
+        var newestAttempt = attempts.FirstOrDefault();
+        if (newestAttempt?.SubmittedAt == null && ratings.Count == 0)
+            return null;
 
+        var criteria = (assignment?.Rubric?.Criteria ?? [])
+                       .Select(static c => c.Outcome)
+                       .OfType<CanvasOutcome>()
+                       .Where(o => domainOutcomes.ContainsKey(o.Id))
+                       .Concat(ratings.Select(static r => r.Outcome!))
+                       .DistinctBy(static o => o.Id)
+                       .Select(static o => new LearningDomainCriteria(o.Id, o.MasteryPoints))
+                       .ToList();
 
-        return outcomeRecords;
+        return new LearningDomainSubmission(
+            assignment?.Name,
+            assignment?.HtmlUrl,
+            newestAttempt?.SubmittedAt ?? newestAttempt?.GradedAt ?? new DateTime(),
+            criteria,
+            ratings.Select(r => new LearningDomainOutcomeRecord(domainOutcomes[r.Outcome!.Id], r.Points)).ToList()
+        );
     }
-    
-    
 }
