@@ -12,9 +12,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Tpcly.Canvas.Abstractions.GraphQl;
-using Tpcly.Canvas.Abstractions.Rest;
 using Tpcly.Canvas.GraphQl;
-using Tpcly.Canvas.Rest;
 using Tpcly.Lti;
 using Tpcly.Persistence.Abstractions;
 using Tpcly.Persistence.EntityFrameworkCore;
@@ -52,12 +50,8 @@ builder.Services.AddHttpClient(
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.AccessToken);
     });
 
-builder.Services.AddScoped<ICanvasRestApi, CanvasRestApi>();
 builder.Services.AddHttpClient<IEpsilonCanvasHttpClient, EpsilonCanvasHttpClient>(canvasHttpClient);
 builder.Services.AddHttpClient<ICanvasGraphQlApi, CanvasGraphQlApi>(canvasHttpClient);
-builder.Services.AddHttpClient<IPageEndpoint, PageEndpoint>(canvasHttpClient);
-builder.Services.AddHttpClient<IFileEndpoint, FileEndpoint>(canvasHttpClient);
-builder.Services.AddHttpClient<IAccountEndpoint, AccountEndpoint>(canvasHttpClient);
 
 // Add the daily check of the Canvas token
 builder.Services.AddSingleton(TimeProvider.System);
