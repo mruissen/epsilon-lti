@@ -8,4 +8,4 @@
 
 ## Reporting a Vulnerability
 
-Security issues can [here](https://github.com/tpcly/epsilon-lti/security/advisories/new) be reported
+Security issues can be reported [here](https://github.com/mruissen/epsilon-lti/security/advisories/new)
