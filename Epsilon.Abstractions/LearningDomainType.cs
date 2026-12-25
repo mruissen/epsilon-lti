@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 using System.Text.Json.Serialization;
-using Tpcly.Persistence;
+using Epsilon.Abstractions.Persistence;
 
 namespace Epsilon.Abstractions;
 

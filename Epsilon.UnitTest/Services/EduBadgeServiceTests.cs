@@ -3,7 +3,7 @@ using Epsilon.Abstractions.Services;
 using Epsilon.Services;
 using Epsilon.UnitTest.Api.Support;
 using Moq;
-using Tpcly.Canvas.Abstractions.Rest;
+using Epsilon.Abstractions.Canvas.Rest;
 
 namespace Epsilon.UnitTest.Services;
 

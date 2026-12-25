@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Net.Http.Json;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
-using Tpcly.Canvas.Abstractions.GraphQl;
+using Epsilon.Abstractions.Canvas.GraphQl;
 using Enrollment = Epsilon.Abstractions.Enrollment;
-using EnrollmentTerm = Tpcly.Canvas.Abstractions.GraphQl.EnrollmentTerm;
-using User = Tpcly.Canvas.Abstractions.Rest.User;
+using EnrollmentTerm = Epsilon.Abstractions.Canvas.GraphQl.EnrollmentTerm;
+using User = Epsilon.Abstractions.Canvas.Rest.User;
 
 namespace Epsilon.Services;
 

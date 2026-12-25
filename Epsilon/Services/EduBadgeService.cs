@@ -3,7 +3,7 @@ using System.Text;
 using CsvHelper;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
-using Tpcly.Canvas.Abstractions.Rest;
+using Epsilon.Abstractions.Canvas.Rest;
 
 namespace Epsilon.Services;
 

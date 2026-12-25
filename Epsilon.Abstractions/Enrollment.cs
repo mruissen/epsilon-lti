@@ -1,5 +1,5 @@
 ﻿using System.Text.Json.Serialization;
-using Tpcly.Canvas.Abstractions.Rest;
+using Epsilon.Abstractions.Canvas.Rest;
 namespace Epsilon.Abstractions;
 
 public record Enrollment(

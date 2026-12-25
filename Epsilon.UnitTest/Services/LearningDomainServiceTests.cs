@@ -2,7 +2,7 @@
 using Epsilon.Abstractions;
 using Epsilon.Services;
 using Moq;
-using Tpcly.Persistence.Abstractions;
+using Epsilon.Abstractions.Persistence;
 
 namespace Epsilon.UnitTest.Services;
 

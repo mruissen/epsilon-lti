@@ -43,3 +43,4 @@ Have a look at our Wiki page [here]() to learn more about contributing.
 ## License
 
 Epsilon is licensed under the terms of GPL v3. See [LICENSE](LICENSE) for details.
+It contains source code from other projects, which are listed in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).

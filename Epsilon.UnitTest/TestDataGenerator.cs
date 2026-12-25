@@ -1,6 +1,6 @@
 ﻿using Bogus;
 using Epsilon.Abstractions;
-using Tpcly.Canvas.Abstractions.Rest;
+using Epsilon.Abstractions.Canvas.Rest;
 
 namespace Epsilon.UnitTest;
 
