@@ -51,6 +51,16 @@ public sealed class CanvasGraphQlApiTests : IDisposable
         await Assert.ThrowsAsync<HttpRequestException>(() => _api.Query("query { course }"));
     }
 
+    [Theory]
+    [InlineData("null")]
+    [InlineData("""{ "errors": [{ "message": "refused" }] }""")]
+    public async Task Query_WithoutData_ReturnsNull(string content)
+    {
+        _handler.Content = content;
+
+        Assert.Null(await _api.Query("query { course }"));
+    }
+
     [Fact]
     public async Task Query_WhenTheAnswerIsNotJson_Throws()
     {

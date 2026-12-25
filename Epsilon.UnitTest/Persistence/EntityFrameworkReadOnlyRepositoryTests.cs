@@ -53,6 +53,53 @@ public sealed class EntityFrameworkReadOnlyRepositoryTests : IDisposable
         Assert.Equal("a1", Assert.Single((await _repository.SingleOrDefaultAsync(static i => i.Name == "a", [nameof(Item.Parts),]))!.Parts).Name);
     }
 
+    [Fact]
+    public async Task List_AppliesFilterOrderSkipAndTake()
+    {
+        var items = _repository.ToList(static i => i.Name != "a", static q => q.OrderByDescending(static i => i.Name), skip: 1, take: 1);
+        var itemsAsync = await _repository.ToListAsync(static i => i.Name != "a", static q => q.OrderByDescending(static i => i.Name), skip: 1, take: 1);
+
+        Assert.Equal("b", Assert.Single(items)?.Name);
+        Assert.Equal("b", Assert.Single(itemsAsync)?.Name);
+    }
+
+    [Fact]
+    public async Task First_ReturnsTheFirstInOrder()
+    {
+        Assert.Equal("c", _repository.FirstOrDefault(orderBy: static q => q.OrderByDescending(static i => i.Name))?.Name);
+        Assert.Equal("b", (await _repository.FirstOrDefaultAsync(static i => i.Name != "a", static q => q.OrderBy(static i => i.Name)))?.Name);
+        Assert.Null(_repository.FirstOrDefault(static i => i.Name == "d"));
+        Assert.Null(await _repository.FirstOrDefaultAsync(static i => i.Name == "d"));
+    }
+
+    [Fact]
+    public async Task Single_WithSeveralMatches_Throws()
+    {
+        Assert.Throws<InvalidOperationException>(() => _repository.SingleOrDefault(static i => i.Name != "a"));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => _repository.SingleOrDefaultAsync(static i => i.Name != "a"));
+    }
+
+    [Fact]
+    public async Task Find_ReturnsTheEntityWithTheId()
+    {
+        var id = _repository.SingleOrDefault(static i => i.Name == "b")!.Id;
+        _context.ChangeTracker.Clear();
+
+        Assert.Equal("b", _repository.Find(id)?.Name);
+        Assert.Equal("b", (await _repository.FindAsync(id))?.Name);
+        Assert.Null(_repository.Find(-1));
+        Assert.Null(await _repository.FindAsync(-1));
+    }
+
+    [Fact]
+    public void WithoutFilter_EverythingCounts()
+    {
+        Assert.Equal(3, _repository.AllToList().Count());
+        Assert.Equal(3, _repository.Count());
+        Assert.True(_repository.Any());
+        Assert.False(_repository.Any(static i => i.Name == "d"));
+    }
+
     public void Dispose()
     {
         _context.Dispose();
