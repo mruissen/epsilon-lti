@@ -82,6 +82,8 @@ public class ApiContractTests : ApiTest
     [InlineData("audience")]
     [InlineData("platform")]
     [InlineData("malformed")]
+    [InlineData("unsigned")]
+    [InlineData("symmetric")]
     public async Task WithInvalidToken_ReturnsUnauthorized(string defect)
     {
         using var otherKey = RSA.Create(2048);
@@ -93,6 +95,8 @@ public class ApiContractTests : ApiTest
             "issuer" => Api.Platform.IssueToken(user, issuer: "https://other.test"),
             "audience" => Api.Platform.IssueToken(user, audience: "other-client"),
             "platform" => Api.Platform.IssueToken(user, platformId: "other-platform"),
+            "unsigned" => Api.Platform.IssueToken(user, algorithm: "none"),
+            "symmetric" => Api.Platform.IssueToken(user, algorithm: "HS256"),
             _ => "not-a-token",
         };
         using var client = Api.CreateClientWithToken(token);

@@ -41,7 +41,8 @@ public sealed class LtiPlatform : IDisposable
         string platformId = Id,
         TimeSpan? expiresIn = null,
         bool withCustomClaims = true,
-        RSA? signingKey = null
+        RSA? signingKey = null,
+        string algorithm = "RS256"
     )
     {
         var expires = DateTimeOffset.UtcNow + (expiresIn ?? TimeSpan.FromHours(1));
@@ -49,7 +50,7 @@ public sealed class LtiPlatform : IDisposable
             ? "Instructor"
             : "Learner";
 
-        var header = new Dictionary<string, object> { ["alg"] = "RS256", ["typ"] = "JWT", ["kid"] = KeyId, };
+        var header = new Dictionary<string, object> { ["alg"] = algorithm, ["typ"] = "JWT", ["kid"] = KeyId, };
         var payload = new Dictionary<string, object>
         {
             ["iss"] = issuer,
@@ -75,7 +76,13 @@ public sealed class LtiPlatform : IDisposable
         }
 
         var content = Encode(JsonSerializer.SerializeToUtf8Bytes(header)) + "." + Encode(JsonSerializer.SerializeToUtf8Bytes(payload));
-        var signature = (signingKey ?? _key).SignData(Encoding.ASCII.GetBytes(content), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
+        var signature = algorithm switch
+        {
+            "none" => [],
+            // Signs with the public key as a shared secret.
+            "HS256" => HMACSHA256.HashData(_key.ExportSubjectPublicKeyInfo(), Encoding.ASCII.GetBytes(content)),
+            _ => (signingKey ?? _key).SignData(Encoding.ASCII.GetBytes(content), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1),
+        };
 
         return content + "." + Encode(signature);
     }

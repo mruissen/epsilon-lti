@@ -1,8 +1,9 @@
 using System.Globalization;
 using Epsilon.Abstractions;
+using Epsilon.Host.WebApi.Lti;
 using Epsilon.Host.WebApi.Options;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
-using Tpcly.Lti;
 
 namespace Epsilon.Host.WebApi;
 
@@ -33,18 +34,24 @@ public class CanvasUserSessionAccessor : ICanvasUserSessionAccessor
             return new CanvasUserSession(overrideCourseId, overrideUserId, true);
         }
 
-        var ltiMessage = await context.GetLtiMessageAsync();
-        if (ltiMessage?.Custom == null
-            || !ltiMessage.Custom.TryGetValue("course_id", out var courseId)
-            || !ltiMessage.Custom.TryGetValue("user_id", out var userId))
+        var token = await context.GetTokenAsync("access_token");
+        if (token == null)
+        {
+            return null;
+        }
+
+        var message = new LtiMessage(token);
+        var courseId = message.GetCustom("course_id");
+        var userId = message.GetCustom("user_id");
+        if (courseId == null || userId == null)
         {
             return null;
         }
 
         return new CanvasUserSession(
-            int.Parse(courseId.ToString()!, CultureInfo.InvariantCulture),
-            int.Parse(userId.ToString()!, CultureInfo.InvariantCulture),
-            ltiMessage.Roles?.Contains("http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor") ?? false
+            int.Parse(courseId, CultureInfo.InvariantCulture),
+            int.Parse(userId, CultureInfo.InvariantCulture),
+            message.Roles.Contains("http://purl.imsglobal.org/vocab/lis/v2/membership#Instructor")
         );
     }
 }

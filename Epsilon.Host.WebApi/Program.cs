@@ -4,6 +4,7 @@ using Epsilon.Abstractions.Services;
 using Epsilon.Host.WebApi;
 using Epsilon.Host.WebApi.Data;
 using Epsilon.Host.WebApi.ErrorReporting;
+using Epsilon.Host.WebApi.Lti;
 using Epsilon.Host.WebApi.Options;
 using Epsilon.Host.WebApi.TokenCheck;
 using Epsilon.Services;
@@ -13,7 +14,6 @@ using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Tpcly.Canvas.Abstractions.GraphQl;
 using Tpcly.Canvas.GraphQl;
-using Tpcly.Lti;
 using Tpcly.Persistence.Abstractions;
 using Tpcly.Persistence.EntityFrameworkCore;
 
@@ -89,14 +89,11 @@ builder.Services.AddScoped<ILearningOutcomeCanvasResultService, LearningOutcomeC
 builder.Services.AddScoped<IAuthorizationUser, AuthorizationUser>();
 
 // Add authentication
-builder.Services.AddSingleton<LtiSecurityTokenValidator>();
-builder.Services.AddLti()
-       .AddPlatforms(config.GetSection("Lti").GetSection("Platforms").Get<List<ToolPlatform>>() ?? throw new InvalidOperationException("No platforms added to configurations"));
-
-builder.Services.AddHttpClient<IToolPlatformService, ToolPlatformService>(static client =>
-{
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Epsilon");
-});
+var platforms = config.GetSection("Lti:Platforms").Get<List<ToolPlatform>>() ?? throw new InvalidOperationException("No platforms added to configurations");
+builder.Services.AddSingleton<IEnumerable<ToolPlatform>>(platforms);
+builder.Services.AddSingleton<LtiTokenHandler>();
+builder.Services.AddSingleton<LtiKeyStore>();
+builder.Services.AddHttpClient(nameof(LtiKeyStore), static client => client.DefaultRequestHeaders.UserAgent.ParseAdd("Epsilon"));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
        .AddJwtBearer();
