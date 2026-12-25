@@ -17,15 +17,15 @@
 			</v-col>
 		</TopNavigation>
 		<v-card v-if="store.errors.length" color="error" class="mt-4">
-			<v-card-title>An error accord</v-card-title>
+			<v-card-title>An error occurred</v-card-title>
 			<v-card-text>
-				{{ store.errors.at(0).toString() }}
+				{{ errorText }}
 			</v-card-text>
 			<v-card-actions>
 				<v-btn @click="router.go()"> Reload application</v-btn>
 				<v-spacer></v-spacer>
 				<v-btn
-					:href="`https://github.com/mruissen/epsilon-lti/issues/new?title=${store.errors.at(0)}`"
+					:href="`https://github.com/mruissen/epsilon-lti/issues/new?title=${encodeURIComponent(errorText)}`"
 					target="_blank">
 					Report issue
 				</v-btn>
@@ -83,6 +83,7 @@ import CompetenceGenerationBanner from "~/components/competence/CompetenceGenera
 import { storeToRefs } from "pinia"
 import { useEpsilonStore } from "~/stores/use-store"
 import { useServices } from "~/composables/use-services"
+import { getErrorText } from "~/utils/error-text"
 import TermSelection from "~/components/filtering/TermSelection.vue"
 import StudentSelection from "~/components/filtering/StudentSelection.vue"
 
@@ -116,6 +117,7 @@ const loading = computed(
 		(store.loadingSubmissions && store.outcomes.length > 0) ||
 		store.loadingStudents
 )
+const errorText = computed(() => getErrorText(store.errors.at(0)))
 const router = useRouter()
 const { selectedUser, selectedTermRange } = storeToRefs(store)
 if (process.client) {
