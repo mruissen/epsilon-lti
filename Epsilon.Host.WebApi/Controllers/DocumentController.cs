@@ -14,18 +14,30 @@ public class DocumentController : ControllerBase
     private readonly ICompetenceDocumentService _competenceDocumentService;
     private readonly ISupplementDocumentService _supplementDocumentService;
     private readonly IEduBadgeService _eduBadgeService;
+    private readonly IAuthorizationUser _authorizationUser;
 
-    public DocumentController(ICompetenceDocumentService competenceDocumentService, IEduBadgeService eduBadgeService, ISupplementDocumentService supplementDocumentService)
+    public DocumentController(
+        ICompetenceDocumentService competenceDocumentService,
+        IEduBadgeService eduBadgeService,
+        ISupplementDocumentService supplementDocumentService,
+        IAuthorizationUser authorizationUser
+    )
     {
         _competenceDocumentService = competenceDocumentService;
         _eduBadgeService = eduBadgeService;
         _supplementDocumentService = supplementDocumentService;
+        _authorizationUser = authorizationUser;
     }
 
 
     [HttpGet("download/word")]
     public async Task<IActionResult> DownloadWord(string userId, DateTime from, DateTime to, string domains)
     {
+        if (!await _authorizationUser.HasCurrentUserAccessToUser(userId))
+        {
+            return Forbid();
+        }
+
         var document = _competenceDocumentService.GetDocument(userId, from, to, domains.Split(','));
 
         using var stream = new MemoryStream();
@@ -41,6 +53,11 @@ public class DocumentController : ControllerBase
     [HttpGet("download/supplement")]
     public async Task<IActionResult> DownloadSupplement(string userId, string domains)
     {
+        if (!await _authorizationUser.HasCurrentUserAccessToUser(userId))
+        {
+            return Forbid();
+        }
+
         var document = _supplementDocumentService.GetDocument(userId, domains.Split(','));
 
         using var stream = new MemoryStream();
@@ -57,6 +74,11 @@ public class DocumentController : ControllerBase
     [HttpPost("download/edubadge/csv")]
     public async Task<IActionResult> DownloadCsv(Collection<string> searchQuery, DateTime from, DateTime to)
     {
+        if (!await _authorizationUser.IsCurrentUserTeacher())
+        {
+            return Forbid();
+        }
+
         var data = await _eduBadgeService.GetData(searchQuery, from, to);
         var contents  = await _eduBadgeService.WriteDocument(data);
         
