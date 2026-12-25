@@ -1,12 +1,19 @@
 using Epsilon.Host.WebApi.Lti;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 
 namespace Epsilon.UnitTest;
 
-public class LtiJwtBearerOptionsTests
+public sealed class LtiJwtBearerOptionsTests : IDisposable
 {
-    private readonly LtiTokenHandler _handler = new LtiTokenHandler([], new LtiKeyStore(Mock.Of<IHttpClientFactory>()));
+    private readonly LtiKeyStore _keyStore = new LtiKeyStore(Mock.Of<IHttpClientFactory>(), TimeProvider.System, NullLogger<LtiKeyStore>.Instance);
+    private readonly LtiTokenHandler _handler;
+
+    public LtiJwtBearerOptionsTests()
+    {
+        _handler = new LtiTokenHandler([], _keyStore);
+    }
 
     [Fact]
     public void Configure_UsesOnlyTheLtiHandlerAndSavesTheToken()
@@ -28,6 +35,11 @@ public class LtiJwtBearerOptionsTests
         new LtiJwtBearerOptions(_handler).Configure(name, options);
 
         AssertConfigured(options);
+    }
+
+    public void Dispose()
+    {
+        _keyStore.Dispose();
     }
 
     private void AssertConfigured(JwtBearerOptions options)

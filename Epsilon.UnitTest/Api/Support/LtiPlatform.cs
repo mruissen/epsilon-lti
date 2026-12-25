@@ -15,7 +15,7 @@ public sealed class LtiPlatform : IDisposable
     public const string ClientId = "10000000000001";
     public const string JwkSetUrl = "https://canvas.test/api/lti/security/jwks";
 
-    private const string KeyId = "test-key";
+    public const string KeyId = "test-key";
     private const string ClaimPrefix = "https://purl.imsglobal.org/spec/lti/claim/";
 
     private readonly RSA _key = RSA.Create(2048);

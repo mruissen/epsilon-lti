@@ -38,7 +38,7 @@ public class LtiTokenHandler : TokenHandler
         parameters.ValidIssuer = platform.Issuer;
         parameters.ValidAudience = platform.ClientId;
         parameters.ValidAlgorithms = [SecurityAlgorithms.RsaSha256,];
-        parameters.IssuerSigningKeys = await _keyStore.GetKeys(platform);
+        parameters.IssuerSigningKeys = await _keyStore.GetKeys(platform, message.KeyId);
 
         return await _tokenHandler.ValidateTokenAsync(token, parameters);
     }
