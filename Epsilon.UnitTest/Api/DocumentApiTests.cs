@@ -93,6 +93,17 @@ public class DocumentApiTests : ApiTest
     }
 
     [Fact]
+    public async Task Word_WithoutSubmissionsInPeriod_ReturnsValidDocument()
+    {
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        var response = await client.GetAsync("/api/document/download/word?userId=101&from=2020-01-01&to=2020-12-31&domains=hbo-i-2018");
+
+        using var document = await ReadWord(response, "CompetenceDocument.docx");
+        Assert.Equal(new[] { " ", }, Cells(Tables(document)[^1]));
+    }
+
+    [Fact]
     public async Task Supplement_ReturnsValidDocument()
     {
         using var client = Api.CreateClientFor(TestData.Alice);
