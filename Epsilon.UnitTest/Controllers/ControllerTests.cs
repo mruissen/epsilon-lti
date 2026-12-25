@@ -29,13 +29,16 @@ public class ControllerTests
     private readonly Mock<ILearningOutcomeCanvasResultService> _results = new Mock<ILearningOutcomeCanvasResultService>(MockBehavior.Strict);
     private readonly Mock<IAuthorizationUser> _authorization = new Mock<IAuthorizationUser>(MockBehavior.Strict);
 
-    private DocumentController Documents => new DocumentController(_competenceDocuments.Object, _eduBadges.Object, _supplementDocuments.Object);
+    private DocumentController Documents => new DocumentController(_competenceDocuments.Object, _eduBadges.Object, _supplementDocuments.Object, _authorization.Object, _filters.Object);
+
+    private FilterController Filters => new FilterController(_filters.Object, _authorization.Object);
 
     private LearningController Learning => new LearningController(_domains.Object, _results.Object, _authorization.Object);
 
     [Fact]
     public async Task DownloadWord_ReturnsTheWrittenDocument()
     {
+        _authorization.Setup(static a => a.HasCurrentUserAccessToUser("101")).ReturnsAsync(true);
         var document = new CompetenceDocument(AsyncEnumerable.Empty<IWordCompetenceComponent>());
         _competenceDocuments.Setup(static s => s.GetDocument("101", s_from, s_to, new[] { "one", "two", })).ReturnsAsync(document);
         _competenceDocuments.Setup(s => s.WriteDocument(It.IsAny<Stream>(), document))
@@ -50,6 +53,7 @@ public class ControllerTests
     [Fact]
     public async Task DownloadSupplement_ReturnsTheWrittenDocument()
     {
+        _authorization.Setup(static a => a.HasCurrentUserAccessToUser("101")).ReturnsAsync(true);
         var document = new SupplementDocument(AsyncEnumerable.Empty<IWordCompetenceComponent>());
         _supplementDocuments.Setup(static s => s.GetDocument("101", new[] { "one", "two", })).ReturnsAsync(document);
         _supplementDocuments.Setup(s => s.WriteDocument(It.IsAny<Stream>(), document))
@@ -64,12 +68,14 @@ public class ControllerTests
     [Fact]
     public async Task DownloadCsv_ReturnsTheWrittenCsv()
     {
-        var search = new Collection<string> { "Alice", };
+        _authorization.Setup(static a => a.IsCurrentUserTeacher()).ReturnsAsync(true);
+        var alice = new User("Alice", 101, "alice@student.test");
+        _filters.Setup(static s => s.GetAccessibleStudents()).ReturnsAsync([alice, new User("Bob", 102, "bob@student.test"),]);
         var data = new Dictionary<string, List<LearningDomainSubmission>>();
-        _eduBadges.Setup(s => s.GetData(search, s_from, s_to)).ReturnsAsync(data);
+        _eduBadges.Setup(s => s.GetData(new[] { alice, }, s_from, s_to)).ReturnsAsync(data);
         _eduBadges.Setup(s => s.WriteDocument(data)).ReturnsAsync("é;csv");
 
-        var result = await Documents.DownloadCsv(search, s_from, s_to);
+        var result = await Documents.DownloadCsv(new Collection<int> { 101, }, s_from, s_to);
 
         AssertFile(result, "é;csv", "text/csv", "Edubadges.csv");
     }
@@ -78,10 +84,13 @@ public class ControllerTests
     public async Task GetParticipatedTerms_ReturnsTheTermsOfTheStudent()
     {
         var terms = new[] { new EnrollmentTerm("Spring", "1", s_from, s_to), };
+        _authorization.Setup(static a => a.HasCurrentUserAccessToUser("101")).ReturnsAsync(true);
         _filters.Setup(static s => s.GetParticipatedTerms("101")).ReturnsAsync(terms);
-        using var controller = new FilterController(_filters.Object);
+        using var controller = Filters;
 
-        Assert.Same(terms, await controller.GetParticipatedTerms("101"));
+        var result = await controller.GetParticipatedTerms("101");
+
+        Assert.Same(terms, Assert.IsType<OkObjectResult>(result.Result).Value);
     }
 
     [Fact]
@@ -89,7 +98,7 @@ public class ControllerTests
     {
         var students = new[] { new User("Alice", 101, "alice@student.test"), };
         _filters.Setup(static s => s.GetAccessibleStudents()).ReturnsAsync(students);
-        using var controller = new FilterController(_filters.Object);
+        using var controller = Filters;
 
         Assert.Same(students, await controller.GetAccessibleStudents());
     }
@@ -116,6 +125,20 @@ public class ControllerTests
 
         Assert.IsType<ForbidResult>(result.Result);
         _results.VerifyNoOtherCalls();
+    }
+
+    /// <summary>The services are strict mocks, so these also fail when anything is read.</summary>
+    [Fact]
+    public async Task StudentData_WithoutAccess_ReturnsForbidAndReadsNothing()
+    {
+        _authorization.Setup(static a => a.HasCurrentUserAccessToUser("102")).ReturnsAsync(false);
+        _authorization.Setup(static a => a.IsCurrentUserTeacher()).ReturnsAsync(false);
+        using var filters = Filters;
+
+        Assert.IsType<ForbidResult>(await Documents.DownloadWord("102", s_from, s_to, "one"));
+        Assert.IsType<ForbidResult>(await Documents.DownloadSupplement("102", "one"));
+        Assert.IsType<ForbidResult>(await Documents.DownloadCsv(new Collection<int> { 102, }, s_from, s_to));
+        Assert.IsType<ForbidResult>((await filters.GetParticipatedTerms("102")).Result);
     }
 
     [Fact]

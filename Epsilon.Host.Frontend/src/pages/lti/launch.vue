@@ -5,7 +5,7 @@
 <script setup lang="ts">
 const { prepareLaunch, launch } = useLti()
 
-const { data } = await useAsyncData(async () => {
+const { data, error } = await useAsyncData(async () => {
 	if (!process.server) {
 		return
 	}
@@ -13,8 +13,20 @@ const { data } = await useAsyncData(async () => {
 	const runtimeConfig = useRuntimeConfig()
 	const event = useRequestEvent()
 
-	return await prepareLaunch(event, runtimeConfig.redirectUri)
+	return await prepareLaunch(
+		event,
+		runtimeConfig.redirectUri,
+		runtimeConfig.canvasUrl
+	)
 })
+
+if (error.value) {
+	throw createError({
+		statusCode: 400,
+		statusMessage: error.value.statusMessage,
+		fatal: true,
+	})
+}
 
 if (process.client && data.value != null) {
 	launch(data.value)

@@ -59,4 +59,23 @@ public class AuthorizationUserTests
         // Assert
         Assert.False(result);
     }
+
+    [Fact]
+    public async Task WithoutSession_HasNoAccess()
+    {
+        _mockSessionAccessor.Setup(static sa => sa.GetSessionAsync()).ReturnsAsync(() => null);
+
+        Assert.False(await _authorizationUser.HasCurrentUserAccessToUser("101"));
+        Assert.False(await _authorizationUser.IsCurrentUserTeacher());
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task IsCurrentUserTeacher_FollowsTheSession(bool isTeacher)
+    {
+        _mockSessionAccessor.Setup(static sa => sa.GetSessionAsync()).ReturnsAsync(new CanvasUserSession(0, 1, isTeacher));
+
+        Assert.Equal(isTeacher, await _authorizationUser.IsCurrentUserTeacher());
+    }
 }

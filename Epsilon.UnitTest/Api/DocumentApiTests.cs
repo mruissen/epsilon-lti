@@ -15,8 +15,6 @@ public class DocumentApiTests : ApiTest
 
     public DocumentApiTests()
     {
-        Api.Canvas.Users.Add(TestData.Alice);
-        Api.Canvas.Users.Add(TestData.Bob);
         Api.Canvas.Submissions["101"] = new[]
         {
             TestData.SubmissionEnrollment(1,
@@ -95,6 +93,17 @@ public class DocumentApiTests : ApiTest
     }
 
     [Fact]
+    public async Task Word_WithoutSubmissionsInPeriod_ReturnsValidDocument()
+    {
+        using var client = Api.CreateClientFor(TestData.Alice);
+
+        var response = await client.GetAsync("/api/document/download/word?userId=101&from=2020-01-01&to=2020-12-31&domains=hbo-i-2018");
+
+        using var document = await ReadWord(response, "CompetenceDocument.docx");
+        Assert.Equal(new[] { " ", }, Cells(Tables(document)[^1]));
+    }
+
+    [Fact]
     public async Task Supplement_ReturnsValidDocument()
     {
         using var client = Api.CreateClientFor(TestData.Alice);
@@ -131,7 +140,7 @@ public class DocumentApiTests : ApiTest
     {
         using var client = Api.CreateClientFor(TestData.Teacher);
 
-        var response = await client.PostAsJsonAsync(CsvUrl, new[] { "Alice", "Bob", });
+        var response = await client.PostAsJsonAsync(CsvUrl, new[] { TestData.Alice.Id, TestData.Bob.Id, });
 
         await AssertStatus(HttpStatusCode.OK, response);
         Assert.Equal("text/csv", response.Content.Headers.ContentType?.MediaType);
@@ -153,11 +162,11 @@ public class DocumentApiTests : ApiTest
     }
 
     [Fact]
-    public async Task EdubadgeCsv_WithoutSearches_ContainsOnlyTheHeader()
+    public async Task EdubadgeCsv_WithoutStudents_ContainsOnlyTheHeader()
     {
         using var client = Api.CreateClientFor(TestData.Teacher);
 
-        var response = await client.PostAsJsonAsync(CsvUrl, Array.Empty<string>());
+        var response = await client.PostAsJsonAsync(CsvUrl, Array.Empty<int>());
 
         await AssertStatus(HttpStatusCode.OK, response);
         Assert.Equal("Email;Eppn;Narrative;EvidenceUrl;EvidenceName;EvidenceDescription;Grade", (await response.Content.ReadAsStringAsync()).Trim());
@@ -167,7 +176,7 @@ public class DocumentApiTests : ApiTest
     public async Task EdubadgeCsv_WithoutBody_ReturnsBadRequest()
     {
         using var client = Api.CreateClientFor(TestData.Teacher);
-        using var content = JsonContent.Create<string[]?>(null);
+        using var content = JsonContent.Create<int[]?>(null);
 
         await AssertStatus(HttpStatusCode.BadRequest, await client.PostAsync(CsvUrl, content));
     }

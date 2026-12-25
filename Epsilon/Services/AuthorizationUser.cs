@@ -18,12 +18,25 @@ public class AuthorizationUser : IAuthorizationUser
 
     public async Task<bool> HasCurrentUserAccessToUser(string userId)
     {
-        var acceptedStudentList = await _filterService.GetAccessibleStudents();
         var canvasUser = await _sessionAccessor.GetSessionAsync();
-        var currentUserId = canvasUser?.UserId.ToString(CultureInfo.InvariantCulture);
-        if (userId != currentUserId)
-            return acceptedStudentList?.Any(u => u.Id.ToString(CultureInfo.CurrentCulture) == userId) ?? false;
+        if (canvasUser == null)
+        {
+            return false;
+        }
 
-        return true;
+        if (userId == canvasUser.UserId.ToString(CultureInfo.InvariantCulture))
+        {
+            return true;
+        }
+
+        var accessibleStudents = await _filterService.GetAccessibleStudents();
+        return accessibleStudents.Any(u => u.Id.ToString(CultureInfo.InvariantCulture) == userId);
+    }
+
+    public async Task<bool> IsCurrentUserTeacher()
+    {
+        var canvasUser = await _sessionAccessor.GetSessionAsync();
+
+        return canvasUser?.IsTeacher ?? false;
     }
 }
