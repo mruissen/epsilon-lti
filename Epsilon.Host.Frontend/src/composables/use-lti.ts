@@ -4,16 +4,38 @@ import { type LtiOidcCallback, type LtiOidcInitiation } from "~/types/launch"
 import { jwtDecode } from "jwt-decode"
 import type { LtiMessage } from "~/types/message"
 
+/**
+ * Canvas always names canvas.instructure.com as the issuer, so the address of
+ * the installation comes from the settings. Without that setting, only
+ * installations that are hosted by Instructure can be used.
+ */
+const getCanvasOrigin = (event: H3Event, canvasUrl: string): string | null => {
+	if (canvasUrl) {
+		return new URL(canvasUrl).origin
+	}
+
+	const origin = event.headers.get("origin")
+	if (origin == null || !URL.canParse(origin)) {
+		return null
+	}
+
+	const url = new URL(origin)
+	return url.protocol == "https:" && url.hostname.endsWith(".instructure.com")
+		? url.origin
+		: null
+}
+
 const prepareLaunch = async (
 	event: H3Event,
-	redirectUri: string
+	redirectUri: string,
+	canvasUrl: string
 ): Promise<string> => {
 	const body = await readBody(event)
 
 	const launch = _.mapKeys(body, (_v, key) =>
 		_.camelCase(key)
 	) as LtiOidcInitiation
-	const origin = event.headers.get("origin")
+	const origin = getCanvasOrigin(event, canvasUrl)
 
 	if (launch.iss != "https://canvas.instructure.com" || origin == null) {
 		throw createError({
@@ -81,7 +103,11 @@ export const useLti = (): {
 	readCallback: (event: H3Event) => Promise<LtiOidcCallback>
 	validateCallback: (callback: LtiOidcCallback) => boolean
 	launch: (authorizeUrl: string) => void
-	prepareLaunch: (event: H3Event, redirectUri: string) => Promise<string>
+	prepareLaunch: (
+		event: H3Event,
+		redirectUri: string,
+		canvasUrl: string
+	) => Promise<string>
 } => {
 	return {
 		prepareLaunch,
