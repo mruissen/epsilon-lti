@@ -4,6 +4,7 @@ using Epsilon.Abstractions.Services;
 using Epsilon.Host.WebApi;
 using Epsilon.Host.WebApi.Data;
 using Epsilon.Host.WebApi.ErrorReporting;
+using Epsilon.Host.WebApi.Lti;
 using Epsilon.Host.WebApi.Options;
 using Epsilon.Host.WebApi.TokenCheck;
 using Epsilon.Services;
@@ -12,10 +13,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
 using Tpcly.Canvas.Abstractions.GraphQl;
-using Tpcly.Canvas.Abstractions.Rest;
 using Tpcly.Canvas.GraphQl;
-using Tpcly.Canvas.Rest;
-using Tpcly.Lti;
 using Tpcly.Persistence.Abstractions;
 using Tpcly.Persistence.EntityFrameworkCore;
 
@@ -52,12 +50,8 @@ builder.Services.AddHttpClient(
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", settings.AccessToken);
     });
 
-builder.Services.AddScoped<ICanvasRestApi, CanvasRestApi>();
 builder.Services.AddHttpClient<IEpsilonCanvasHttpClient, EpsilonCanvasHttpClient>(canvasHttpClient);
 builder.Services.AddHttpClient<ICanvasGraphQlApi, CanvasGraphQlApi>(canvasHttpClient);
-builder.Services.AddHttpClient<IPageEndpoint, PageEndpoint>(canvasHttpClient);
-builder.Services.AddHttpClient<IFileEndpoint, FileEndpoint>(canvasHttpClient);
-builder.Services.AddHttpClient<IAccountEndpoint, AccountEndpoint>(canvasHttpClient);
 
 // Add the daily check of the Canvas token
 builder.Services.AddSingleton(TimeProvider.System);
@@ -95,14 +89,11 @@ builder.Services.AddScoped<ILearningOutcomeCanvasResultService, LearningOutcomeC
 builder.Services.AddScoped<IAuthorizationUser, AuthorizationUser>();
 
 // Add authentication
-builder.Services.AddSingleton<LtiSecurityTokenValidator>();
-builder.Services.AddLti()
-       .AddPlatforms(config.GetSection("Lti").GetSection("Platforms").Get<List<ToolPlatform>>() ?? throw new InvalidOperationException("No platforms added to configurations"));
-
-builder.Services.AddHttpClient<IToolPlatformService, ToolPlatformService>(static client =>
-{
-    client.DefaultRequestHeaders.UserAgent.ParseAdd("Epsilon");
-});
+var platforms = config.GetSection("Lti:Platforms").Get<List<ToolPlatform>>() ?? throw new InvalidOperationException("No platforms added to configurations");
+builder.Services.AddSingleton<IEnumerable<ToolPlatform>>(platforms);
+builder.Services.AddSingleton<LtiTokenHandler>();
+builder.Services.AddSingleton<LtiKeyStore>();
+builder.Services.AddHttpClient(nameof(LtiKeyStore), static client => client.DefaultRequestHeaders.UserAgent.ParseAdd("Epsilon"));
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
        .AddJwtBearer();
@@ -111,6 +102,9 @@ builder.Services.ConfigureOptions<LtiJwtBearerOptions>();
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICanvasUserSessionAccessor, CanvasUserSessionAccessor>();
 builder.Services.AddScoped<IEduBadgeService, EduBadgeService>();
+
+// Add rate limits
+builder.Services.AddRequestLimits();
 
 // Add Swagger
 builder.Services.AddEndpointsApiExplorer();
@@ -130,8 +124,11 @@ builder.Services.AddSwaggerGen(static options =>
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
+app.UseForwardedHeaders();
+
 if (app.Environment.IsDevelopment())
 {
+    app.UseSwagger();
     app.UseSwaggerUI();
     app.MapControllers().AllowAnonymous();
 }
@@ -140,13 +137,12 @@ else
     app.MapControllers();
 }
 
-app.UseSwagger();
-
 app.UseHttpsRedirection();
 
 app.UseCors();
 
 app.UseAuthentication();
+app.UseRateLimiter();
 app.UseAuthorization();
 
 

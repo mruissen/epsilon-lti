@@ -73,9 +73,9 @@ public class ErrorReportingTests
         using var client = api.CreateClient();
 
         api.Logger.LogError("Error");
-        using var response = await client.GetAsync(new Uri("/swagger/v1/swagger.json", UriKind.Relative));
+        using var response = await client.GetAsync(new Uri("/api/learning/domain/outcomes", UriKind.Relative));
 
-        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
         Assert.False(api.Logger.IsEnabled(LogLevel.Error));
         Assert.Empty(api.Servers.Reports);
     }

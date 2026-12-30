@@ -29,9 +29,6 @@ public sealed class FakeCanvas : HttpMessageHandler
     /// <summary>Enrollments with submissions by student id, the answer to the submissions query.</summary>
     public IDictionary<string, object[]> Submissions { get; } = new Dictionary<string, object[]>();
 
-    /// <summary>Users that can be found through the account search.</summary>
-    public IList<TestUser> Users { get; } = new List<TestUser>();
-
     /// <summary>When set, all Canvas calls are answered with this status.</summary>
     public HttpStatusCode? Failure { get; set; }
 
@@ -58,7 +55,6 @@ public sealed class FakeCanvas : HttpMessageHandler
         return uri.AbsolutePath switch
         {
             "/api/graphql" => GraphQl(body),
-            "/api/v1/accounts/1/users" => SearchUsers(uri),
             var path when path == $"/api/v1/courses/{TestData.CourseId}/enrollments" => CourseEnrollments(uri),
             _ => throw new InvalidOperationException($"Unexpected call to {uri}"),
         };
@@ -78,14 +74,6 @@ public sealed class FakeCanvas : HttpMessageHandler
             : null;
 
         return Json(JsonSerializer.Serialize(new { data = new { legacyNode = node, }, }));
-    }
-
-    private HttpResponseMessage SearchUsers(Uri uri)
-    {
-        var term = HttpUtility.ParseQueryString(uri.Query)["search_term"]!;
-        var found = Users.Where(u => u.Name.Contains(term, StringComparison.OrdinalIgnoreCase));
-
-        return Json(JsonSerializer.Serialize(found.Select(static u => u.ToCanvas())));
     }
 
     private HttpResponseMessage CourseEnrollments(Uri uri)

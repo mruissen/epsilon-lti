@@ -391,7 +391,7 @@ export class Api<
      * @request POST:/api/Document/download/edubadge/csv
      */
     documentDownloadEdubadgeCsvCreate: (
-      data: string[],
+      data: number[],
       query?: {
         /** @format date-time */
         from?: string;

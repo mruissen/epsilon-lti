@@ -26,7 +26,8 @@ public class ApiContractTests : ApiTest
     [Fact]
     public async Task Swagger_DescribesExactlyTheTestedEndpoints()
     {
-        using var client = Api.CreateAnonymousClient();
+        using var api = new EpsilonApi { Environment = "Development", };
+        using var client = api.CreateAnonymousClient();
 
         var document = await ReadJson(await client.GetAsync("/swagger/v1/swagger.json"));
 
@@ -35,6 +36,16 @@ public class ApiContractTests : ApiTest
                                 .SelectMany(static path => path.Value.EnumerateObject().Select(method => $"{method.Name.ToUpperInvariant()} {path.Name}"));
         var tested = Endpoints.Select(static e => $"{e.Data.Item1} {e.Data.Item2}");
         Assert.Equal(tested.Order(StringComparer.Ordinal), described.Order(StringComparer.Ordinal));
+    }
+
+    [Theory]
+    [InlineData("/swagger/v1/swagger.json")]
+    [InlineData("/swagger/index.html")]
+    public async Task Swagger_IsNotAvailableInProduction(string url)
+    {
+        using var client = Api.CreateAnonymousClient();
+
+        await AssertStatus(HttpStatusCode.NotFound, await client.GetAsync(url));
     }
 
     [Theory]
@@ -57,7 +68,6 @@ public class ApiContractTests : ApiTest
         {
             TestData.SubmissionEnrollment(1, TestData.Submission("essay", "2024-03-01T12:00:00Z", (TestData.AnalysisOutcome, 4))),
         };
-        Api.Canvas.Users.Add(TestData.Alice);
         using var client = Api.CreateClientFor(TestData.Teacher);
 
         var response = await Send(client, method, url);
@@ -72,6 +82,8 @@ public class ApiContractTests : ApiTest
     [InlineData("audience")]
     [InlineData("platform")]
     [InlineData("malformed")]
+    [InlineData("unsigned")]
+    [InlineData("symmetric")]
     public async Task WithInvalidToken_ReturnsUnauthorized(string defect)
     {
         using var otherKey = RSA.Create(2048);
@@ -83,6 +95,8 @@ public class ApiContractTests : ApiTest
             "issuer" => Api.Platform.IssueToken(user, issuer: "https://other.test"),
             "audience" => Api.Platform.IssueToken(user, audience: "other-client"),
             "platform" => Api.Platform.IssueToken(user, platformId: "other-platform"),
+            "unsigned" => Api.Platform.IssueToken(user, algorithm: "none"),
+            "symmetric" => Api.Platform.IssueToken(user, algorithm: "HS256"),
             _ => "not-a-token",
         };
         using var client = Api.CreateClientWithToken(token);
@@ -111,7 +125,7 @@ public class ApiContractTests : ApiTest
     private static async Task<HttpResponseMessage> Send(HttpClient client, string method, string url)
     {
         return method == "POST"
-            ? await client.PostAsJsonAsync(url, new[] { TestData.Alice.Name, })
+            ? await client.PostAsJsonAsync(url, new[] { TestData.Alice.Id, })
             : await client.GetAsync(url);
     }
 }

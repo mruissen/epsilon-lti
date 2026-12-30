@@ -3,33 +3,19 @@ using Epsilon.Abstractions.Services;
 using Epsilon.Services;
 using Moq;
 using Tpcly.Canvas.Abstractions.GraphQl;
-using Tpcly.Canvas.Abstractions.Rest;
 
 namespace Epsilon.UnitTest.Services;
 
 public class LearningOutcomeCanvasResultServiceTests
 {
     private readonly Mock<ICanvasGraphQlApi> _mockCanvasGraphQl = new Mock<ICanvasGraphQlApi>();
-    private readonly Mock<ICanvasRestApi> _mockCanvasRest = new Mock<ICanvasRestApi>();
     private readonly Mock<ILearningDomainService> _mockLearningDomainService = new Mock<ILearningDomainService>();
     private readonly LearningOutcomeCanvasResultService _learningOutcomeCanvasResultService;
 
 
     public LearningOutcomeCanvasResultServiceTests()
     {
-        _learningOutcomeCanvasResultService = new LearningOutcomeCanvasResultService(_mockCanvasGraphQl.Object, _mockCanvasRest.Object, _mockLearningDomainService.Object);
-    }
-
-    [Fact]
-    public async Task SearchUsers_ReturnsTheUsersOfTheAccount()
-    {
-        //Arrange
-        var users = TestDataGenerator.GenerateRestUser().Generate(2);
-        _mockCanvasRest.Setup(static m => m.Accounts.GetUsers(1, "query")).ReturnsAsync(users);
-        //Act
-        var result = await _learningOutcomeCanvasResultService.SearchUsers(1, "query");
-        //Assert
-        Assert.Same(users, result);
+        _learningOutcomeCanvasResultService = new LearningOutcomeCanvasResultService(_mockCanvasGraphQl.Object, _mockLearningDomainService.Object);
     }
 
     [Fact]

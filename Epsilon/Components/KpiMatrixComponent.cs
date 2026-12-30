@@ -29,10 +29,7 @@ public class KpiMatrixComponent : AbstractCompetenceComponent
         var table = CreateTable();
 
         // Calculate the header row height based on the longest assignment name.
-        var headerRowHeight = Submissions.Max(static s => s.Assignment?.Length ?? 10);
-
-        if (Submissions.Any())
-            headerRowHeight *= 111;
+        var headerRowHeight = Submissions.Select(static s => s.Assignment?.Length ?? 10).DefaultIfEmpty(10).Max() * 111;
 
         // Create the table header row.
         var headerRow = new TableRow();

@@ -8,6 +8,8 @@ export class Posthog {
 			"phc_wdX1JI1sEoh51qmTetv3MIvy5Sa8QywWgCrxTKzcCDI",
 			{
 				api_host: "https://eu.posthog.com",
+				mask_all_text: true,
+				mask_all_element_attributes: true,
 				session_recording: {
 					maskAllInputs: true,
 					maskTextSelector: "*",

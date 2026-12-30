@@ -2,3 +2,9 @@ allowBuilds:
   "@parcel/watcher": false
   core-js: false
   esbuild: false
+minimumReleaseAgeExclude:
+  - tar@8.2.1
+overrides:
+  # Until nitropack uses these versions itself
+  "@mapbox/node-pre-gyp>tar": ^8.2.1
+  "archiver>readdir-glob": ^4.0.1

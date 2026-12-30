@@ -12,16 +12,23 @@ namespace Epsilon.Host.WebApi.Controllers;
 public class FilterController : Controller
 {
     private readonly IFilterService _filterService;
+    private readonly IAuthorizationUser _authorizationUser;
 
-    public FilterController(IFilterService filterService)
+    public FilterController(IFilterService filterService, IAuthorizationUser authorizationUser)
     {
         _filterService = filterService;
+        _authorizationUser = authorizationUser;
     }
 
     [HttpGet("participated-terms")]
-    public async Task<IEnumerable<EnrollmentTerm>> GetParticipatedTerms(string studentId)
+    public async Task<ActionResult<IEnumerable<EnrollmentTerm>>> GetParticipatedTerms(string studentId)
     {
-        return await _filterService.GetParticipatedTerms(studentId);
+        if (!await _authorizationUser.HasCurrentUserAccessToUser(studentId))
+        {
+            return Forbid();
+        }
+
+        return Ok(await _filterService.GetParticipatedTerms(studentId));
     }
 
     [HttpGet("accessible-students")]

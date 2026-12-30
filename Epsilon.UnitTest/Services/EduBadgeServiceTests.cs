@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
 using Epsilon.Services;
@@ -12,6 +11,7 @@ public class EduBadgeServiceTests
 {
     private const string Header = "Email;Eppn;Narrative;EvidenceUrl;EvidenceName;EvidenceDescription;Grade";
 
+    private static readonly User[] s_students = [new User("Alice", 101, "alice@student.test"),];
     private static readonly DateTime s_from = new DateTime(2024, 1, 1);
     private static readonly DateTime s_to = new DateTime(2024, 12, 31);
 
@@ -25,7 +25,6 @@ public class EduBadgeServiceTests
         var (domains, outcomes) = TestData.CreateLearningDomains();
         _analysis = outcomes.Single(static o => o.Id == TestData.AnalysisOutcome);
         _domainService.Setup(static s => s.GetDomain(TestData.TwoAxisDomain)).ReturnsAsync(domains.Single(static d => d.Id == TestData.TwoAxisDomain));
-        _results.Setup(static s => s.SearchUsers(1, "Alice")).ReturnsAsync(new[] { new User("Alice", 101, "alice@student.test"), });
         _service = new EduBadgeService(_results.Object, _domainService.Object);
     }
 
@@ -38,7 +37,7 @@ public class EduBadgeServiceTests
         SetupSubmissions(expected, withoutCriteria, Submission(4, s_to.AddDays(1)));
 
         // Act
-        var data = await _service.GetData(new Collection<string> { "Alice", }, s_from, s_to);
+        var data = await _service.GetData(s_students, s_from, s_to);
 
         // Assert
         var (login, submissions) = Assert.Single(data);
@@ -53,7 +52,7 @@ public class EduBadgeServiceTests
         SetupSubmissions(Submission(2.9, s_to));
 
         // Act
-        var data = await _service.GetData(new Collection<string> { "Alice", }, s_from, s_to);
+        var data = await _service.GetData(s_students, s_from, s_to);
 
         // Assert
         Assert.Empty(data);

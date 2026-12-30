@@ -38,6 +38,7 @@ export default defineNuxtConfig({
 
 	runtimeConfig: {
 		redirectUri: process.env.NUXT_REDIRECT_URI || "https://localhost:3000",
+		canvasUrl: process.env.NUXT_CANVAS_URL || "",
 		overrideIdentityToken: process.env.NUXT_OVERRIDE_IDENTITY_TOKEN,
 		public: {
 			apiEndpoint: process.env.NUXT_API_ENDPOINT,

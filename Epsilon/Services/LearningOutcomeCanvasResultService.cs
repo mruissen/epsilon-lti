@@ -2,8 +2,6 @@ using System.Globalization;
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
 using Tpcly.Canvas.Abstractions.GraphQl;
-using Tpcly.Canvas.Abstractions.Rest;
-using User = Tpcly.Canvas.Abstractions.Rest.User;
 
 namespace Epsilon.Services;
 
@@ -66,17 +64,14 @@ public class LearningOutcomeCanvasResultService : ILearningOutcomeCanvasResultSe
     ";
 
     private readonly ICanvasGraphQlApi _canvasGraphQlApi;
-    private readonly ICanvasRestApi _canvasRestApi;
     private readonly ILearningDomainService _learningDomainService;
 
     public LearningOutcomeCanvasResultService(
         ICanvasGraphQlApi canvasGraphQlApi,
-        ICanvasRestApi canvasRestApi,
         ILearningDomainService learningDomainService
     )
     {
         _canvasGraphQlApi = canvasGraphQlApi;
-        _canvasRestApi = canvasRestApi;
         _learningDomainService = learningDomainService;
     }
 
@@ -112,11 +107,6 @@ public class LearningOutcomeCanvasResultService : ILearningOutcomeCanvasResultSe
                 }
             }
         }
-    }
-
-    public async Task<IEnumerable<User>?> SearchUsers(int accountId, string query)
-    {
-        return await _canvasRestApi.Accounts.GetUsers(accountId, query);
     }
 
     private static IEnumerable<LearningDomainCriteria> GetSubmissionCriteria(Submission? submission, Task<IEnumerable<LearningDomainOutcome?>>? domainOutcomesTask)

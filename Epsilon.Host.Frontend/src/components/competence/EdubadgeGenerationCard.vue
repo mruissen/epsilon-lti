@@ -59,9 +59,13 @@ watch(terms, () => {
 const isDownloading = ref<boolean>(false)
 
 function downloadEdubadgeList(): void {
+	if (!selectedUser.value?.id) {
+		return
+	}
+
 	isDownloading.value = true
 	api.document
-		.documentDownloadEdubadgeCsvCreate([selectedUser.value?.name], {
+		.documentDownloadEdubadgeCsvCreate([selectedUser.value.id], {
 			from: new Date(selectedTerm?.value?.startAt!).toDateString()!,
 			to: new Date(selectedTerm.value?.endAt!).toDateString()!,
 		})
