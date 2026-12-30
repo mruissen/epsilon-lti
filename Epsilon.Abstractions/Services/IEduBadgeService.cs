@@ -1,4 +1,4 @@
-﻿using Tpcly.Canvas.Abstractions.Rest;
+﻿using Epsilon.Abstractions.Canvas.Rest;
 namespace Epsilon.Abstractions.Services;
 
 public interface IEduBadgeService

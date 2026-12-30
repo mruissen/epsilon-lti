@@ -2,8 +2,8 @@
 using AutoBogus;
 using Bogus;
 using Epsilon.Abstractions;
-using Tpcly.Canvas.Abstractions.GraphQl;
-using Enrollment = Tpcly.Canvas.Abstractions.GraphQl.Enrollment;
+using Epsilon.Abstractions.Canvas.GraphQl;
+using Enrollment = Epsilon.Abstractions.Canvas.GraphQl.Enrollment;
 
 namespace Epsilon.UnitTest;
 

@@ -12,10 +12,10 @@ using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Microsoft.OpenApi;
-using Tpcly.Canvas.Abstractions.GraphQl;
-using Tpcly.Canvas.GraphQl;
-using Tpcly.Persistence.Abstractions;
-using Tpcly.Persistence.EntityFrameworkCore;
+using Epsilon.Abstractions.Canvas.GraphQl;
+using Epsilon.Canvas;
+using Epsilon.Abstractions.Persistence;
+using Epsilon.Persistence;
 
 #pragma warning disable CA1812
 var builder = WebApplication.CreateBuilder(args);

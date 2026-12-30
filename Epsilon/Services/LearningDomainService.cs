@@ -1,6 +1,6 @@
 using Epsilon.Abstractions;
 using Epsilon.Abstractions.Services;
-using Tpcly.Persistence.Abstractions;
+using Epsilon.Abstractions.Persistence;
 
 namespace Epsilon.Services;
 

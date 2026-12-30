@@ -1,5 +1,5 @@
 using System.ComponentModel.DataAnnotations;
-using Tpcly.Persistence;
+using Epsilon.Abstractions.Persistence;
 
 
 namespace Epsilon.Abstractions;
